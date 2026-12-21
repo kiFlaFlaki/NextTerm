@@ -129,16 +129,8 @@ Physical ZX Spectrum Next testing of live TCP connections, the keyboard and file
 
 An earlier 256 KiB buffer version received 273,000 bytes at 115200 baud in JNEXT. The saved 262,144-byte file matched the most recent content byte for byte, with zero UART data loss. Scrollback navigation, clearing the buffer and resuming capture, RTC and connection status were also verified.
 
-The 512 KiB version was tested by filling the buffer with 557,600 bytes and saving the last 524,288 bytes. Exports from both memory-bank layouts (1 MB and 2 MB Next) matched the expected contents byte for byte. Standard TCP reception in +IPD packets, the switch to OFFLINE after CLOSED, and the display of all 24 rows of the Retrocampus BBS menu were also verified.
+The 512 KiB version was tested by filling the buffer with 557,600 bytes and saving the last 524,288 bytes. Exports from both memory-bank layouts (1 MB and 2 MB Next) matched the expected contents byte for byte. Standard TCP reception in +IPD packets and the switch to OFFLINE after CLOSED were also verified.
 
 ## Audible BEL
 
-A received ANSI BEL (ASCII 7, Ctrl-G) plays a short AY tone at approximately 1 kHz. The hardware sound envelope automatically fades the tone while reception and rendering continue. BEL at the end of an OSC sequence terminates the command. JNEXT testing measured a 996 Hz AY tone that faded automatically, with all 24 Retrocampus menu rows displayed correctly and zero UART overflow errors.
-
-## Retrocampus BBS compatibility
-
-If `bbs.retrocampus.com` displays fragments of ANSI commands, misaligned frames or missing letters, use the latest `NextTerm.nex`. NextTerm regularly drains the UART FIFO into a RAM-based receive buffer (512 KiB on 2 MB models, 64 KiB on 1 MB models), including during tilemap erase and scroll operations. Screen clearing uses Z80 block transfers, and bank switching uses the Z80N NEXTREG instruction.
-
-For Retrocampus, connect to `bbs.retrocampus.com`, port 23, using Telnet mode. On the BBS, select 6 (DOS CP437 with echo) or 7 (without echo).
-
-The public ANSI/CP437 Retrocampus menu was captured and replayed six times through the emulated UART at 115200 baud. All 24 rows of the final screen matched the original text byte for byte, with zero RX overflow errors. Wi-Fi connection was also verified in JNEXT. Managed TCP connections use standard AT mode (`AT+CIPMODE=0`), with +IPD reception and AT+CIPSEND transmission. This prevents the ESP firmware's automatic reconnection behavior in transparent mode. The direct AT terminal remains available for manual AT commands.
+A received ANSI BEL (ASCII 7, Ctrl-G) plays a short AY tone at approximately 1 kHz. The hardware sound envelope automatically fades the tone while reception and rendering continue. BEL at the end of an OSC sequence terminates the command. JNEXT testing measured a 996 Hz AY tone that faded automatically.
