@@ -1,0 +1,71 @@
+#include "platform.h"
+#include "network.h"
+#include "history.h"
+#include <arch/zxn/esxdos.h>
+#include "format.h"
+#include <time.h>
+#include <string.h>
+
+#ifdef __SDCC
+/* Unused bank 5 memory in the MMU3 slot; safe during tilemap writes. */
+static __at (0x6f80) char status_text[81];
+#else
+static char status_text[81];
+#endif
+static uint16_t last_frame;
+static uint32_t elapsed,wall;
+static uint8_t initialized,was_connected,clock_valid,was_viewing;
+void status_update(void){
+    uint16_t now=ticks(),delta=now-last_frame;
+    uint8_t online=net_is_connected(),view=history_viewing();
+    uint8_t hz,changed,valid;
+    uint16_t seconds;
+    uint32_t new_wall,clock_delta;
+    struct dos_tm dt;
+    if(initialized&&online==was_connected&&view==was_viewing&&delta<50)return;
+    hz=(reg_read(5)&4)?60:50;
+    changed=(!initialized||online!=was_connected);
+    if(!changed&&view==was_viewing&&delta<hz)return;
+    seconds=delta/hz;
+    last_frame+=seconds*hz;
+    uart_pump();valid=(esx_m_getdate(&dt)==0);uart_pump();
+    if(valid){
+        new_wall=(uint32_t)(dt.time>>11)*3600+(uint16_t)((dt.time>>5)&63)*60+(dt.time&31)*2;
+        /* DOS time stores pairs of seconds. Advance by video frames between
+           RTC samples, and resync only when the clocks disagree. */
+        if(clock_valid){
+            wall+=seconds;
+            if(wall>=86400UL)wall-=86400UL;
+            clock_delta=(wall+86400UL-new_wall)%86400UL;
+            if(clock_delta>2&&clock_delta<86399UL)wall=new_wall;
+        }else wall=new_wall;
+    }
+    clock_valid=valid;
+    if(changed){elapsed=0;last_frame=now;}
+    else if(online)elapsed+=seconds;
+    initialized=1;was_connected=online;was_viewing=view;
+    {
+        unsigned kb100=(unsigned)((history_size()*100UL+512)>>10);
+        unsigned len,prefix,site_len=0,room;
+        const char *site=net_connected_site();
+        if(!*site)site="(unknown)";
+        char *p=format_time(format_text(status_text," | "),elapsed);
+        p=format_number(format_text(p," | Buffer "),kb100/100,0);*p++='.';
+        p=format_text(format_number(p,kb100%100,2),"/512 KB");
+        if(view)format_text(p," HISTORY");
+        len=strlen(status_text);prefix=online?9:7;
+        room=71-len-prefix-1;
+        if(online){site_len=strlen(site);if(site_len>room)site_len=room;}
+        if(site_len)prefix+=site_len+1;
+        memmove(status_text+prefix,status_text,len);
+        memcpy(status_text,online?"CONNECTED":"OFFLINE",online?9:7);
+        if(site_len){
+            status_text[9]=' ';memcpy(status_text+10,site,site_len);
+            if(site[site_len])status_text[9+site_len]='~';
+        }
+        memset(status_text+prefix+len,' ',71-prefix-len);
+        if(clock_valid){status_text[71]=' ';format_time(status_text+72,wall);}
+        else strcpy(status_text+71," --:--:--");
+    }
+    video_status_line(status_text);
+}

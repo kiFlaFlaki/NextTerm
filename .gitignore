@@ -1,0 +1,11 @@
+*.bin
+*.map
+*.lis
+*.sym
+*.o
+*.rel
+*.asm
+!src/uart.asm
+!src/font.asm
+
+/NextTerm
