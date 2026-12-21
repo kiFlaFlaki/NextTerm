@@ -1,161 +1,140 @@
-# NextTerm za ZX Spectrum Next
+# NextTerm for ZX Spectrum Next
 
-**NextTerm** is a ZX Spectrum Next BBS terminal for the built-in ESP Wi-Fi module. It provides an 80-column ANSI/CP437 display, editable phonebook, direct AT terminal, XMODEM and ZMODEM transfers, and a 512 KB text buffer with TXT export and scrollback.
+**NextTerm** is a BBS terminal for the ZX Spectrum Next and its built-in ESP Wi-Fi module. It provides an 80-column ANSI/CP437 display, an editable phonebook, a direct AT terminal, XMODEM and ZMODEM transfers, and a 512 KiB text buffer with TXT export and scrollback.
 
-[Download NextTerm.nex](NextTerm.nex?raw=true) and launch it from the NextZXOS browser. Press **W** to configure Wi-Fi, **C** to connect, or **P** to open the phonebook. Press **EXTEND** (left of SPACE) or **CAPS SHIFT + 9** for Escape.
+[Download NextTerm.nex](NextTerm.nex?raw=true) and launch it from the NextZXOS browser.
 
-NextTerm je BBS terminal za ZX Spectrum Next s ugrađenim ESP Wi-Fi modulom. Program se pokreće iz NextZXOS-a kao obična NEX datoteka.
+## Getting started
 
-## Pokretanje
+1. Copy `NextTerm.nex` to a directory on your SD card.
+2. Select the file in the NextZXOS browser and press ENTER. You can also use `.nexload NextTerm.nex`.
+3. If the ESP is disconnected from Wi-Fi, select **W** (Configure Wi-Fi) and enter your SSID and password.
+4. Select **C** to connect directly or **P** to open the phonebook. Enter the hostname (e.g. `bbs.example.org`) or IP address, port and connection mode. Telnet is the default mode. Raw mode provides a direct TCP connection.
 
-1. Kopirajte `NextTerm.nex` u direktorij na SD kartici.
-2. U NextZXOS pregledniku označite datoteku i pritisnite ENTER. Možete upotrijebiti i naredbu `.nexload NextTerm.nex`.
-3. Ako ESP još nije spojen na Wi-Fi, odaberite **W** (Configure Wi-Fi), unesite SSID i lozinku.
-4. Odaberite **C** za izravni spoj ili **P** za telefonski imenik. Unesite naziv hosta (npr. bbs.example.org) ili IP adresu, port i način rada. Telnet je zadani način; Raw omogućuje izravan TCP za poslužitelje koji ne koriste Telnet.
+Next core 3.1.5 or later is required for the dedicated keyboard keys. The ESP must have AT firmware and its UART configured for 115200 baud, 8N1. NextTerm uses UART 0 (ESP), AT commands and standard TCP mode. When the remote host disconnects, NextTerm shows OFFLINE and waits for you to reconnect manually. Wi-Fi credentials are sent to the ESP module. The phonebook stores connection details only.
 
-Potreban je Next core 3.1.5 ili noviji za hardverske dodatne tipke. ESP mora imati AT firmware i UART postavljen na 115200 baud, 8N1. Program koristi UART 0 (ESP), AT naredbe i standardni TCP način rada. Kada udaljeni host prekine vezu, program prikazuje OFFLINE i novi se spoj uspostavlja samo ručno. Wi-Fi podaci šalju se samo ESP modulu; lozinka se ne sprema u imenik.
+## Keyboard
 
-## Tipkovnica
-
-| Tipka | Funkcija |
+| Key | Function |
 |---|---|
-| EDIT ili CAPS SHIFT + 1 | Online izbornik |
-| DELETE ili CAPS SHIFT + 0 | Backspace, ASCII 8 |
-| . , ; " | Točka, zarez, točka-zarez, navodnik |
-| Strelice | ANSI sekvence za kretanje; u povijesti pomak za jedan redak |
-| TRUE VIDEO / Page Up | Otvori povijest i pomakni stranicu gore |
-| INV VIDEO / Page Down | Povijest, pomak stranice dolje |
+| EDIT or CAPS SHIFT + 1 | Online menu |
+| DELETE or CAPS SHIFT + 0 | Backspace (ASCII 8) |
+| . , ; " | Period, comma, semicolon, quotation mark |
+| Arrow keys | ANSI cursor movement, or one-line scrolling in history |
+| TRUE VIDEO / Page Up | Open history and scroll up one page |
+| INV VIDEO / Page Down | Scroll down one page in history |
 | ENTER | CR |
-| CAPS SHIFT | Veliko slovo |
-| CAPS LOCK | Promjena velikih/malih slova |
-| SYMBOL SHIFT | Simboli Spectrum tipkovnice |
-| CAPS SHIFT + SYMBOL SHIFT + slovo | Ctrl-A do Ctrl-Z |
-| EXTEND (lijevo od SPACE) ili CAPS SHIFT + 9 | ESC (ASCII 27) |
-| BREAK | Ctrl-C u terminalu, prekid izbornika ili prijenosa |
+| CAPS SHIFT | Uppercase letter |
+| CAPS LOCK | Toggle uppercase/lowercase |
+| SYMBOL SHIFT | Spectrum keyboard symbols |
+| CAPS SHIFT + SYMBOL SHIFT + letter | Ctrl-A through Ctrl-Z |
+| EXTEND (left of SPACE) or CAPS SHIFT + 9 | ESC (ASCII 27) |
+| BREAK | Ctrl-C in the terminal, cancel a menu or file transfer |
 
-U online izborniku možete uključiti lokalni echo, otvoriti izbornik za prijenos ili prekinuti vezu. Povratak u terminal čuva prethodni sadržaj i položaj kursora.
+The online menu lets you toggle local echo, open the file transfer menu or disconnect. Returning to the terminal restores the previous screen contents and cursor position.
 
-## Direktni ESP / AT terminal
+## Direct ESP / AT terminal
 
-U glavnom izborniku pritisnite **A**. Ovaj način spaja tipkovnicu i
-terminal izravno na ESP UART pri 115200 baud (8N1), bez Telnet
-pregovaranja. Ručno pošaljite AT naredbe, primjerice `AT`, `ATE0`,
-`AT+GMR` ili `AT+CIPSTATUS`. ENTER šalje CR+LF, a odgovori ESP-a
-prikazuju se na zaslonu. CAPS LOCK omogućuje unos velikih slova.
+Press **A** in the main menu. This mode connects keyboard input and terminal output directly to the ESP UART at 115200 baud, 8N1, without Telnet negotiation. Enter AT commands manually, such as `AT`, `ATE0`, `AT+GMR` or `AT+CIPSTATUS`. ENTER sends CR+LF, and ESP responses appear on the screen. CAPS LOCK lets you enter uppercase commands.
 
-- **BREAK** šalje escape sekvencu `+++` uz zaštitne pauze od najmanje
-  jedne sekunde prije i poslije, za izlazak iz transparentnog načina.
-- **EDIT**, zatim **E**, uključuje ili isključuje lokalni echo. Ako ESP
-  već prikazuje upisane znakove (ATE1), isključite lokalni echo.
-- **EDIT**, zatim **F**, otvara izbornik prijenosa datoteka ako je ESP
-  ručno spojen u transparentnom TCP načinu.
-- **EDIT**, zatim **Q**, vraća u glavni izbornik. Ovaj izlaz ne šalje
-  naredbe modulu; ako je potrebno, prije izlaza ručno prekinite vezu.
+- **BREAK** sends the `+++` escape sequence with guard intervals of at least one second before and after it to exit transparent mode.
+- **EDIT**, then **E**, toggles local echo. If the ESP echoes your keystrokes (ATE1), turn off local echo.
+- **EDIT**, then **F**, opens the file transfer menu if the ESP is manually connected in transparent TCP mode.
+- **EDIT**, then **Q**, returns to the main menu. The ESP connection remains under your manual control. Disconnect it before exiting when necessary.
 
-U JNEXT emulatoru potvrđen je unos naredbi ATE0, AT i AT+GMR s ispravnim odgovorima ESP-a te povratak iz direktnog terminala u glavni izbornik.
+Entering ATE0, AT and AT+GMR, receiving valid ESP responses and returning to the main menu were verified in the JNEXT emulator.
 
-## Telefonski imenik
+## Phonebook
 
-Imenik podržava do 24 konfiguracije s nazivom, adresom, portom i izborom Telnet/Raw. Koristite **A** za dodavanje, **E** za uređivanje, **D** za brisanje, **C** za spajanje. Za uređivanje odaberite broj stavke. Polja se prikazuju s postojećim vrijednostima; DELETE omogućuje promjenu, ENTER potvrđuje polje, a BREAK prekida uređivanje.
+The phonebook supports up to 24 entries, each with a name, hostname or IP address, port and Telnet/Raw mode. Use **A** to add an entry, **E** to edit it, **D** to delete it and **C** to connect. To edit an entry, select its number. The current values are prefilled. Use DELETE to modify a field, ENTER to confirm it and BREAK to cancel editing.
 
-Podaci se spremaju na SD karticu u `NEXTTERM.DIR` u trenutnom direktoriju programa. `NEXTTERM.BAK` čuva prethodnu verziju. Ako spremanje zakaže, stavka ostaje u prethodnom stanju.
+Entries are stored in `NEXTTERM.DIR` in the current directory on the SD card. `NEXTTERM.BAK` retains the previous version. If saving fails, the original entry is restored.
 
-## Prijenos datoteka
+## File transfers
 
-Prvo na udaljenom BBS-u pripremite odgovarajući prijenos. Pritisnite EDIT i odaberite **F**.
+Prepare the corresponding transfer on the remote BBS first. Press EDIT and select **F**.
 
-- **1** XMODEM download. Podržava 128 i 1024-bajtne blokove, CRC-16 te checksum.
-- **2** XMODEM upload (128-bajtni blokovi).
-- **3** XMODEM-1K upload (1024-bajtni blokovi uz CRC).
-- **4** ZMODEM download (uključujući više datoteka). Standardni ZMODEM početni slijed automatski aktivira download i iz terminala.
-- **5** ZMODEM upload. Unesite naziv datoteke s SD kartice.
+- **1** XMODEM download. Supports 128-byte and 1024-byte blocks, CRC-16 and checksum.
+- **2** XMODEM upload (128-byte blocks).
+- **3** XMODEM-1K upload (1024-byte blocks with CRC).
+- **4** ZMODEM download, including multiple files. A standard ZMODEM initiation sequence also triggers a download automatically from the terminal.
+- **5** ZMODEM upload. Enter the filename on the SD card.
 
-XMODEM zahtijeva ručni naziv izlazne datoteke. Završni XMODEM blok može sadržavati popunu 0x1A jer protokol ne prenosi izvornu duljinu. ZMODEM prenosi naziv i duljinu datoteke, provjerava CRC-16 ili CRC-32 pri preuzimanju te podržava ponovni zahtjev za pozicijom tijekom istog prijenosa. Upload koristi kompatibilni CRC-16 okvir.
+XMODEM requires you to enter the output filename manually. The final block may contain 0x1A padding because XMODEM does not communicate the original file length. ZMODEM communicates the filename and file size, supports CRC-16 and CRC-32 verification during downloads, and supports retrying from a requested position within the same transfer. Uploads use compatible CRC-16 framing.
 
-Nove datoteke se stvaraju bez prepisivanja postojećih. Prekinuti prijenosi uklanjaju nepotpunu datoteku. ZMODEM download prihvaća obične nazive datoteka bez staza i udaljenih naredbi.
+Existing files are protected from overwriting. Cancelled transfers remove incomplete files. ZMODEM downloads accept plain filenames and reject paths and remote commands.
 
-## Tekstualni buffer i statusni redak
+## Text buffer and status bar
 
-Buffer od **512 KiB (524.288 bajta)** automatski sprema primljeni
-tekst i vidljivi lokalni echo, čim se pojave u terminalu. ANSI
-upravljačke sekvence se izostavljaju; CP437 znakovi i CR+LF prijelomi
-redaka ostaju u tekstu. Kada se buffer ispuni, novi sadržaj zamjenjuje
-najstarije bajtove. Buffer ostaje dostupan između veza dok program radi.
+The **512 KiB (524,288-byte)** buffer automatically captures received text and visible local echo as they appear in the terminal. ANSI control sequences are omitted, while CP437 characters and CR+LF line endings are preserved. When the buffer fills up, the newest data replaces the oldest data. The buffer remains available between connections while NextTerm is running.
 
-Opcije **H**, **S** i **X** dostupne su u glavnom izborniku i izborniku EDIT
-tijekom veze:
+Options **H**, **S** and **X** are available from the main menu and the online EDIT menu.
 
-- **H** pregled tekstualne povijesti (prijem se nastavlja u pozadini).
-- **S** spremanje trenutnog sadržaja na SD karticu u datoteku `.TXT`.
-  Ako ekstenziju izostavite, dodaje se `.txt`. Postojeća datoteka se čuva.
-- **X** brisanje buffera uz potvrdu; sljedeći primljeni tekst odmah se ponovno sprema.
+- **H** View text history. Reception continues in the background.
+- **S** Save the current contents to a `.TXT` file on the SD card. The `.txt` extension is added automatically when omitted. Existing files are protected from overwriting.
+- **X** Clear the buffer after confirmation. Capture resumes automatically with the next received text.
 
-**TRUE VIDEO / Page Up** i **INV VIDEO / Page Down** pomiču povijest za
-stranicu. U prikazu povijesti strelice gore/dolje pomiču jedan redak, a
-EDIT, ESC, BREAK ili ENTER vraćaju na tekući zaslon.
+**TRUE VIDEO / Page Up** and **INV VIDEO / Page Down** scroll by one page. In the history viewer, the up/down arrows scroll one line at a time. EDIT, ESC, BREAK or ENTER returns to the live screen.
 
-Donji statusni redak prikazuje CONNECTED/OFFLINE, adresu spojenog hosta uz CONNECTED (i za ručni AT+CIPSTART), trajanje veze, veličinu spremljenog teksta u KB s dvije decimale (maksimalno 512 KB), oznaku HISTORY tijekom pregleda
-te vrijeme iz NextZXOS RTC-a. Timer veze i sat osvježavaju sekunde pomoću sistemskih okvira (50/60 Hz), a sat se usklađuje s RTC-om. Dulji hostovi skraćuju se oznakom ~ da bi svi podaci ostali vidljivi. Bez dostupnog RTC-a sat prikazuje --:--:--. Izravni AT način prepoznaje
-obavijesti CONNECT i CLOSED koje šalje ESP.
+The bottom status bar displays CONNECTED or OFFLINE, the connected hostname (including manual AT+CIPSTART connections), connection duration, captured text size in KB to two decimal places (up to 512 KB), the HISTORY indicator while browsing and the time from the NextZXOS RTC. The connection timer and clock advance every second using system frames (50/60 Hz), with the clock synchronized to the RTC. Long hostnames are shortened with a `~` so that all fields fit. If the RTC is unavailable, the clock displays `--:--:--`. Direct AT mode recognizes the CONNECT and CLOSED notifications from the ESP.
 
-## ANSI prikaz
+## ANSI display
 
-Hardverski tilemap koristi 80 × 32 znakova (30 redaka terminala, stalni prazan redak s tankom bijelom linijom i donji statusni redak). Podržane su ANSI/VT100 funkcije za BBS, uključujući:
+The hardware tilemap is 80 × 32 characters, with 30 terminal rows, a permanent blank separator row with a thin white line, and the bottom status bar. Supported ANSI/VT100 features include:
 
-- standardne i svijetle boje, 256-bojne i RGB SGR sekvence prevedene u 9-bitnu Next paletu;
-- podebljanje bojom, zatamnjenje, podcrtavanje znakova, blink, inverziju i skrivanje teksta;
-- CP437, okvire, blokove te DEC grafički skup znakova;
-- pozicioniranje i spremanje kursora, brisanje, umetanje i uklanjanje znakova/redaka, scroll margine i alternativni zaslon;
-- tabulatore, autowrap, insert mode, report status i položaja kursora te Telnet NAWS i terminal type.
+- Standard and bright colors, plus 256-color and RGB SGR sequences mapped to the Next's 9-bit palette.
+- Bold, dim, underline, blink, reverse video and hidden text.
+- CP437, box-drawing characters, blocks and the DEC graphics character set.
+- Cursor positioning and saving, erasing, inserting and deleting characters and lines, scrolling margins and the alternate screen.
+- Tab stops, autowrap, insert mode, status and cursor position reporting, Telnet NAWS and terminal type negotiation.
 
-Potpuno ANSI brisanje zaslona (`ESC[2J`) automatski vraća kursor na početak zaslona kako bi novi sadržaj BBS-a krenuo od prvog retka, bez scrollanja s dna.
+A full ANSI screen clear (`ESC[2J`) automatically moves the cursor to the top of the screen so that new BBS content starts on the first row.
 
-Ograničenja su 128 istodobnih kombinacija boja tinte/papira (uključujući blink), fiksna širina od 80 znakova i lokalni CP437 umjesto Unicode/UTF-8. Kod vrlo velikog broja jedinstvenih kombinacija boja koristi se najbliža dostupna kombinacija. Složene moderne ekstenzije kao što su sixel, miš, OSC clipboard i TLS/SSH nisu implementirane.
+Display limits include 128 simultaneous foreground/background color pairs (including blink), a fixed width of 80 characters and the CP437 character set. When more color combinations are requested, the closest available pair is used. Sixel, mouse reporting, OSC clipboard access and TLS/SSH are currently unsupported.
 
-## Kompajliranje
+## Building from source
 
-Za izgradnju je potreban z88dk 2.4 ili noviji s podrškom za Z80N. Zatim:
+Building requires z88dk 2.4 or later with Z80N support.
 
 ```sh
-export PATH="/putanja/do/z88dk/bin:$PATH"
-export ZCCCFG="/putanja/do/z88dk/lib/config"
+export PATH="/path/to/z88dk/bin:$PATH"
+export ZCCCFG="/path/to/z88dk/lib/config"
 make
 ```
 
-Izlaz je `NextTerm.nex`. Glavni izvorni kod je u `src/`. Program koristi adresu izvršavanja 0x8000, banku 5 za pomoćne podatke, banku 7 za glavni prikaz i hardversku paletu tilemapa. Znakovi se učitavaju iz NEX banke 21 pri pokretanju. Na Nextu s 2 MB, tekstualni buffer od 512 KiB koristi 16K banke 48–79, a prijemni UART buffer od 512 KiB banke 80–111. Na modelu s 1 MB, tekstualni buffer koristi banke 16–47, a UART buffer od 64 KiB banke 12–15. Banka 11 (isključeni Layer 2) služi za primitak TCP podataka tijekom AT slanja.
+The output is `NextTerm.nex`. The main source code is in `src/`. NextTerm executes at address 0x8000, uses bank 5 for auxiliary data, bank 7 for the main display and the hardware tilemap palette. Glyphs are loaded from NEX bank 21 at startup.
 
-## Izvori tehničkih podataka
+On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Bank 11 (with Layer 2 disabled) holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
+
+## Technical references
 
 - [ZX Spectrum Next User Manual](https://explorer.specnext.dev/documentation/manual/rev3/chapter/22)
 - [SpecNext Wiki – tilemap](https://wiki.specnext.dev/Tilemap)
-- [ESP-AT – TCP/IP AT naredbe](https://docs.espressif.com/projects/esp-at/en/release-v2.3.0.0_esp32c3/AT_Command_Examples/TCP-IP_AT_Examples.html)
-- [ZMODEM specifikacija](https://github.com/mtatton/zmodem_docs/blob/master/synchro/zmodem.txt)
-- [font8x8, public domain](https://github.com/dhepper/font8x8), Daniel Hepper, Marcel Sondaar i IBM VGA font.
+- [ESP-AT – TCP/IP AT commands](https://docs.espressif.com/projects/esp-at/en/release-v2.3.0.0_esp32c3/AT_Command_Examples/TCP-IP_AT_Examples.html)
+- [ZMODEM specification](https://github.com/mtatton/zmodem_docs/blob/master/synchro/zmodem.txt)
+- [font8x8, public domain](https://github.com/dhepper/font8x8), Daniel Hepper, Marcel Sondaar and IBM VGA font.
 
-## Provjere ove verzije
+## Testing
 
-- z88dk 2.4 uspješno generira NEX V1.1 s ulaznom adresom 0x8000 i tri učitane 16K banke, uključujući bitmap font.
-- U JNEXT 1.5.19 provjeren je stvarni zaslon NEX programa, unos znakova . , ; " i DELETE/Backspace, Wi-Fi join preko emuliranog ESP modula te dodavanje, čitanje i brisanje stavke imenika uz zapis na emulirani esxDOS.
-- Izvorni ANSI parser provjeren je za kursor, SGR boje, umetanje i brisanje, wrap, scroll područje i alternativni zaslon.
-- XMODEM, XMODEM-1K i ZMODEM provjereni su u oba smjera prema lrzsz 0.12.20 preko host testnog sučelja. ZMODEM download je dodatno provjeren s oba CRC formata i s više datoteka.
+- z88dk 2.4 successfully generates a NEX V1.1 file with entry address 0x8000 and three loaded 16 KiB banks, including the bitmap font.
+- JNEXT 1.5.19 tests verified the rendered NEX screen, punctuation, DELETE/Backspace, Wi-Fi join through the emulated ESP module, and adding, reading and deleting phonebook entries using emulated esxDOS. The EXTEND and CAPS SHIFT + 9 shortcuts were verified to produce ASCII 27.
+- The ANSI parser was tested for cursor movement, SGR colors, insertion and deletion, autowrap, scrolling regions and the alternate screen.
+- XMODEM, XMODEM-1K and ZMODEM were tested in both directions against lrzsz 0.12.20 through a host-side test interface. ZMODEM downloads were also verified with both CRC formats and multiple files.
 
-Preostaje provjera stvarnog TCP spajanja, tipkovnice i prijenosa na fizičkom ZX Spectrum Nextu s njegovom verzijom ESP firmwarea.
+Physical ZX Spectrum Next testing of live TCP connections, the keyboard and file transfers remains pending, as behavior can depend on the installed ESP firmware.
 
-U JNEXT emulatoru poslano je 273.000 bajtova pri 115200 baud. Spremljena datoteka od 262.144 bajta odgovara najnovijem sadržaju bajt po bajt, bez gubitka UART podataka. Provjereni su i pregled povijesti, brisanje buffera s nastavkom automatskog spremanja te RTC i status konekcije.
+An earlier 256 KiB buffer version received 273,000 bytes at 115200 baud in JNEXT. The saved 262,144-byte file matched the most recent content byte for byte, with zero UART data loss. Scrollback navigation, clearing the buffer and resuming capture, RTC and connection status were also verified.
 
-Verzija s bufferom od 512 KiB provjerena je punjenjem sa 557.600 bajtova i spremanjem posljednjih 524.288 bajtova. Datoteke iz oba rasporeda memorijskih banaka (1 MB i 2 MB Next) podudaraju se bajt po bajt. Provjereni su i normalan TCP prijem u +IPD paketima, prijelaz u OFFLINE nakon CLOSED i prikaz svih 24 retka Retrocampus BBS-a.
+The 512 KiB version was tested by filling the buffer with 557,600 bytes and saving the last 524,288 bytes. Exports from both memory-bank layouts (1 MB and 2 MB Next) matched the expected contents byte for byte. Standard TCP reception in +IPD packets, the switch to OFFLINE after CLOSED, and the display of all 24 rows of the Retrocampus BBS menu were also verified.
 
-## Zvučni BEL
+## Audible BEL
 
-Primljeni ANSI BEL (ASCII 7, Ctrl-G) reproducira kratak AY ton oko 1 kHz.
-Hardverska zvučna ovojnica automatski stišava ton, pa prijem i prikaz
-nastavljaju raditi dok se reproducira. BEL na kraju OSC sekvence služi
-kao završetak naredbe. U JNEXT emulatoru izmjeren je AY ton od 996 Hz koji se automatski stišava, uz ispravan prikaz svih 24 retka Retrocampus izbornika i bez UART overflow greške.
+A received ANSI BEL (ASCII 7, Ctrl-G) plays a short AY tone at approximately 1 kHz. The hardware sound envelope automatically fades the tone while reception and rendering continue. BEL at the end of an OSC sequence terminates the command. JNEXT testing measured a 996 Hz AY tone that faded automatically, with all 24 Retrocampus menu rows displayed correctly and zero UART overflow errors.
 
-## Ispravak prikaza Retrocampus BBS-a
+## Retrocampus BBS compatibility
 
-Ako se na `bbs.retrocampus.com` pojave fragmenti ANSI naredbi, pomaknuti okviri ili nedostajuća slova, koristite ažurirani `NextTerm.nex`. Program redovito prazni UART FIFO u prijemni međuspremnik u RAM-u (512 KiB na 2 MB modelu, 64 KiB na 1 MB modelu), uključujući operacije brisanja i pomicanja tilemapa. Brisanje zaslona koristi Z80 blokovski prijenos, a promjena banke koristi Z80N NEXTREG instrukciju.
+If `bbs.retrocampus.com` displays fragments of ANSI commands, misaligned frames or missing letters, use the latest `NextTerm.nex`. NextTerm regularly drains the UART FIFO into a RAM-based receive buffer (512 KiB on 2 MB models, 64 KiB on 1 MB models), including during tilemap erase and scroll operations. Screen clearing uses Z80 block transfers, and bank switching uses the Z80N NEXTREG instruction.
 
-Za Retrocampus unesite `bbs.retrocampus.com`, port 23, način Telnet, pa na BBS-u izaberite 6 (DOS CP437 s echo) ili 7 (bez echo).
+For Retrocampus, connect to `bbs.retrocampus.com`, port 23, using Telnet mode. On the BBS, select 6 (DOS CP437 with echo) or 7 (without echo).
 
-Provjera je izvršena snimanjem javnog ANSI/CP437 izbornika Retrocampus BBS-a i slanjem istog niza šest puta zaredom kroz emulirani UART na 115200 baud. Svih 24 retka završnog zaslona podudaraju se bajt po bajt s izvornim tekstom; RX overflow nije zabilježen. Provjereno je i Wi-Fi spajanje nove NEX verzije u JNEXT emulatoru. Upravljani TCP spojevi koriste normalan AT način (AT+CIPMODE=0) s +IPD prijemom i AT+CIPSEND slanjem. Time se izbjegava automatsko ponovno spajanje koje ESP firmware izvodi u transparentnom načinu. Direktni AT terminal i dalje omogućuje ručne AT naredbe.
+The public ANSI/CP437 Retrocampus menu was captured and replayed six times through the emulated UART at 115200 baud. All 24 rows of the final screen matched the original text byte for byte, with zero RX overflow errors. Wi-Fi connection was also verified in JNEXT. Managed TCP connections use standard AT mode (`AT+CIPMODE=0`), with +IPD reception and AT+CIPSEND transmission. This prevents the ESP firmware's automatic reconnection behavior in transparent mode. The direct AT terminal remains available for manual AT commands.
