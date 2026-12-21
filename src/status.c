@@ -67,5 +67,7 @@ void status_update(void){
         if(clock_valid){status_text[71]=' ';format_time(status_text+72,wall);}
         else strcpy(status_text+71," --:--:--");
     }
+    /* Status-only C/O glyphs have one pixel of left padding. */
+    status_text[0]=online?1:2;
     video_status_line(status_text);
 }

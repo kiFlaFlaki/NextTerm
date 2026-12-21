@@ -3,8 +3,9 @@ SECTION PAGE_42
 PUBLIC _font
 _font:
     defb $00,$00,$00,$00,$00,$00,$00,$00
-    defb $00,$00,$00,$00,$00,$00,$00,$00
-    defb $00,$00,$00,$00,$00,$00,$00,$00
+    ; Reserved control-code glyphs: C and O shifted right one pixel for status.
+    defb $1e,$33,$60,$60,$60,$33,$1e,$00
+    defb $1c,$36,$63,$63,$63,$36,$1c,$00
     defb $00,$00,$00,$00,$00,$00,$00,$00
     defb $00,$10,$38,$7c,$38,$10,$00,$00
     defb $00,$00,$00,$00,$00,$00,$00,$00
