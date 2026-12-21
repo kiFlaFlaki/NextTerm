@@ -12,6 +12,7 @@ uint8_t net_is_connected(void);
 uint8_t net_pending(void);
 int net_get(void);
 void net_flush(void);
+void net_binary(void);
 void net_put(uint8_t c);
 void net_text(const char *s);
 int net_wait(unsigned frames);

@@ -1,6 +1,7 @@
 #include "transfer.h"
 #include "network.h"
 #include "platform.h"
+#include "ansi.h"
 #include <arch/zxn/esxdos.h>
 #include <string.h>
 #include "format.h"
@@ -27,13 +28,29 @@ static uint16_t crc16(uint16_t crc,uint8_t c){
 static uint32_t crc32(uint32_t crc,uint8_t c){
     uint8_t i;crc^=c;for(i=0;i<8;i++)crc=(crc&1)?(crc>>1)^0xedb88320UL:crc>>1;return crc;
 }
-static void cancel(void){uint8_t i;for(i=0;i<8;i++)net_put(CAN);for(i=0;i<8;i++)net_put(8);}
+static void cancel(void){uint8_t i;for(i=0;i<8;i++)net_put(CAN);for(i=0;i<8;i++)net_put(8);net_flush();}
 static uint8_t open_read(const char *n){return esx_f_open(n,ESX_MODE_READ|ESX_MODE_OPEN_EXIST);}
 static uint8_t open_write(const char *n){return esx_f_open(n,ESX_MODE_WRITE|ESX_MODE_OPEN_CREAT_NOEXIST);}
 static int read_byte(void){return net_wait(WAIT);}
+static void progress(uint32_t bytes){
+    char number[11];
+    format_number(number,bytes,0);
+    ansi_text("\rTransferred: ");ansi_text(number);ansi_text(" bytes\033[K");
+}
+/* A BBS may have queued a message before starting the binary transfer. */
+static int x_header(unsigned frames){
+    uint16_t start=ticks();int c;
+    do{
+        c=net_wait(frames);
+        if(c<0||c==SOH||c==STX||c==EOT||c==CAN)return c;
+    }while((uint16_t)(ticks()-start)<frames);
+    return -1;
+}
 int xmodem_send(const char *name,int use_1k){
     uint8_t fd=open_read(name),seq=1,sum,crc_mode;uint16_t size,i,count,crc;int c,retry,ok=0;
+    uint32_t sent=0;
     if(fd==BAD)return 0;
+    net_binary();progress(0);
     for(retry=0;retry<12;retry++){
         c=read_byte();if(c=='C'||c==NAK)break;if(c==CAN||c==-2)goto done;
     }
@@ -50,45 +67,52 @@ int xmodem_send(const char *name,int use_1k){
             if(crc_mode){net_put(crc>>8);net_put(crc);}else net_put(sum);
             c=read_byte();if(c==ACK)break;if(c==CAN||c==-2)goto done;
         }
-        if(retry==10)goto done;seq++;
+        if(retry==10)goto done;seq++;sent+=count;progress(sent);
     }
     for(retry=0;retry<10;retry++){net_put(EOT);c=read_byte();if(c==ACK){ok=1;break;}if(c==CAN||c==-2)break;}
 done:
     esx_f_close(fd);if(!ok)cancel();return ok;
 }
 int xmodem_receive(const char *name){
-    uint8_t fd=open_write(name),seq=1,sum,crc_mode=1,started=0;unsigned size,i,crc;int c,a,b,check,retries=0,ok=0;
-    if(fd==BAD)return 0;
+    uint8_t fd=open_write(name),seq=1,sum,crc_mode=1,started=0;unsigned size,i,crc,check;int c,a,b,retries=0,ok=0;
+    uint32_t received=0;
+    if(fd==BAD){ansi_text("Cannot create file.\r\n");return 0;}
+    net_binary();progress(0);
     net_put('C');
     while(retries<10){
-        c=read_byte();
+        c=x_header(started?WAIT:150);
         if(c==CAN||c==-2)break;
-        if(c==EOT){net_put(ACK);ok=1;break;}
+        if(c==EOT){ok=1;break;}
         if(c!=SOH&&c!=STX){
             retries++;if(!started&&retries>=4)crc_mode=0;
             net_put(!started&&crc_mode?'C':NAK);continue;
         }
         started=1;size=c==SOH?128:1024;
-        a=read_byte();b=read_byte();crc=0;sum=0;
+        if(c==STX)crc_mode=1;
+        a=net_wait(150);if(a==-2)break;if(a<0)goto retry;
+        b=net_wait(150);if(b==-2)break;if(b<0)goto retry;
+        crc=0;sum=0;
         for(i=0;i<size;i++){
-            c=read_byte();if(c<0)break;buf[i]=c;crc=crc16(crc,c);sum+=c;
+            c=net_wait(150);if(c<0)break;buf[i]=c;crc=crc16(crc,c);sum+=c;
         }
         if(c==-2)break;
         if(i==size){
-            c=read_byte();check=c;
-            if(crc_mode){i=read_byte();if(c<0||i>255)check=-1;else check=(c<<8)|i;}
-            if(a>=0&&b>=0&&((a+b)&255)==255&&check==(crc_mode?(int)crc:sum)){
+            c=net_wait(150);check=(unsigned)c;
+            if(crc_mode&&c>=0){c=net_wait(150);check=(check<<8)|(uint8_t)c;}
+            if(c==-2)break;
+            if(c>=0&&((a+b)&255)==255&&check==(crc_mode?crc:sum)){
                 if(a==seq){
                     if(esx_f_write(fd,buf,size)!=size)break;
-                    seq++;net_put(ACK);retries=0;continue;
+                    seq++;net_put(ACK);received+=size;progress(received);retries=0;continue;
                 }
                 if(a==(uint8_t)(seq-1)){net_put(ACK);retries=0;continue;}
             }
         }
+retry:
         retries++;net_put(NAK);
     }
     if(esx_f_close(fd))ok=0;
-    if(!ok){cancel();esx_f_unlink(name);}return ok;
+    if(ok){net_put(ACK);net_flush();}else{cancel();esx_f_unlink(name);}return ok;
 }
 /* ZMODEM terrain: fixed hex/binary headers and CRC-16/CRC-32 data packets. */
 enum {ZRQINIT,ZRINIT,ZSINIT,ZACK,ZFILE,ZSKIP,ZNAK,ZABORT,ZFIN,ZRPOS,ZDATA,ZEOF,ZFERR,ZCRC,ZCHALLENGE,ZCOMPL,ZCAN,ZFREECNT,ZCOMMAND,ZSTDERR};
@@ -204,7 +228,7 @@ static int safe_name(const char *s){
 }
 int zmodem_receive(void){
     int type,mark,retries=0,completed=0;uint8_t fd=BAD;uint32_t pos=0,filesize=0xffffffffUL;char name[64];unsigned n;
-    name[0]=0;zrinit();
+    name[0]=0;net_binary();progress(0);zrinit();
     while(retries<12){
         type=zget_header();
         if(type==-2||type==ZCAN||type==ZABORT)break;
@@ -227,7 +251,7 @@ int zmodem_receive(void){
             }
             fd=open_write(name);pos=0;
             if(fd==BAD){zheader(ZSKIP,0,0);break;}
-            zheader(ZRPOS,pos,0);retries=0;break;
+            progress(0);zheader(ZRPOS,pos,0);retries=0;break;
         case ZDATA:
             if(fd==BAD||zpos!=pos){zheader(ZRPOS,pos,0);retries++;break;}
             do{
@@ -235,7 +259,7 @@ int zmodem_receive(void){
                 if(mark<0){if(mark==-2)goto fail;zheader(ZRPOS,pos,0);retries++;break;}
                 if(filesize!=0xffffffffUL&&pos+zsize>filesize)goto fail;
                 if(esx_f_write(fd,buf,zsize)!=zsize)goto fail;
-                pos+=zsize;retries=0;
+                pos+=zsize;progress(pos);retries=0;
                 if(mark==ZCRCW||mark==ZCRCQ)zheader(ZACK,pos,0);
             }while(mark==ZCRCG||mark==ZCRCQ);
             break;
@@ -266,7 +290,7 @@ int zmodem_send(const char *name){
     if(fd==BAD)return 0;
     while(*p){if(*p=='/'||*p==92||*p==':')base=p+1;p++;}
     if(!safe_name(base)||esx_f_fstat(fd,&st))goto done;
-    total=st.size;
+    total=st.size;net_binary();progress(0);
     net_text("rz\r");zheader(ZRQINIT,0,0);
     while(retries++<12){
         type=zget_header();if(type==-2||type==ZCAN||type==ZABORT)goto done;
@@ -295,7 +319,7 @@ int zmodem_send(const char *name){
             size=total-pos<block?(unsigned)(total-pos):block;
             if(esx_f_read(fd,buf,size)!=size)goto done;
             zheader(ZDATA,pos,1);zdata_send(size,ZCRCW);type=zget_header();
-            if(type==ZACK&&zpos==pos+size){pos+=size;retries=0;continue;}
+            if(type==ZACK&&zpos==pos+size){pos+=size;progress(pos);retries=0;continue;}
         }
         if(type==-2||type==ZCAN||type==ZABORT||type==ZFERR)goto done;
         if(type==ZRPOS&&zpos<=total)pos=zpos;

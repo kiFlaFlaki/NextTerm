@@ -212,6 +212,12 @@ static void tn_reply(uint8_t cmd,uint8_t opt) {
     /* Telnet protocol framing must bypass escaped application output. */
     net_raw_put(255);net_raw_put(cmd);net_raw_put(opt);
 }
+void net_binary(void){
+    if(telnet_mode){
+        if(!tn_local[0]){tn_local[0]=1;tn_reply(251,0);}
+        if(!tn_remote[0]){tn_remote[0]=1;tn_reply(253,0);}
+    }
+}
 static int opt_index(uint8_t opt) {
     switch(opt){case 0:return 0;case 1:return 1;case 3:return 2;case 24:return 3;case 31:return 4;}
     return -1;

@@ -60,6 +60,8 @@ Prepare the corresponding transfer on the remote BBS first. Press EDIT and selec
 - **4** ZMODEM download, including multiple files. A standard ZMODEM initiation sequence also triggers a download automatically from the terminal.
 - **5** ZMODEM upload. Enter the filename on the SD card.
 
+The transfer screen shows a live byte counter as blocks are successfully received or acknowledged. XMODEM downloads first request CRC mode, retry the handshake, then fall back to the original checksum mode if the sender requires it. Telnet transfers request binary mode in both directions.
+
 XMODEM requires you to enter the output filename manually. The final block may contain 0x1A padding because XMODEM does not communicate the original file length. ZMODEM communicates the filename and file size, supports CRC-16 and CRC-32 verification during downloads, and supports retrying from a requested position within the same transfer. Uploads use compatible CRC-16 framing.
 
 Existing files are protected from overwriting. Cancelled transfers remove incomplete files. ZMODEM downloads accept plain filenames and reject paths and remote commands.
@@ -120,6 +122,7 @@ On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 K
 - JNEXT 1.5.19 tests verified the rendered NEX screen, punctuation, DELETE/Backspace, Wi-Fi join through the emulated ESP module, and adding, reading and deleting phonebook entries using emulated esxDOS. The EXTEND and CAPS SHIFT + 9 shortcuts were verified to produce ASCII 27.
 - The ANSI parser was tested for cursor movement, SGR colors, insertion and deletion, autowrap, scrolling regions and the alternate screen.
 - XMODEM, XMODEM-1K and ZMODEM were tested in both directions against lrzsz 0.12.20 through a host-side test interface. ZMODEM downloads were also verified with both CRC formats and multiple files.
+- XMODEM reception was additionally verified on the emulated Z80N through a simulated ESP UART connection, including queued BBS text, Telnet binary negotiation, a CRC error and retransmission, duplicate blocks, both block sizes, the progress counter and byte-exact SD file output. The host tests also cover the checksum fallback.
 
 Physical ZX Spectrum Next testing of live TCP connections, the keyboard and file transfers remains pending, as behavior can depend on the installed ESP firmware.
 
