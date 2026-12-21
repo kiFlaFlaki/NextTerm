@@ -73,20 +73,27 @@ int xmodem_send(const char *name,int use_1k){
 done:
     esx_f_close(fd);if(!ok)cancel();return ok;
 }
-int xmodem_receive(const char *name){
-    uint8_t fd=open_write(name),seq=1,sum,crc_mode=1,started=0;unsigned size,i,crc,check;int c,a,b,retries=0,ok=0;
+int xmodem_receive(const char *name,int start_remote){
+    uint8_t fd=open_write(name),seq=1,sum,crc_mode=1,started=0,retries=0,ok=0;unsigned size,i,crc,check;int c,a,b;
     uint32_t received=0;
     if(fd==BAD){ansi_text("Cannot create file.\r\n");return 0;}
-    net_binary();progress(0);
-    net_put('C');
+    net_binary();net_flush();progress(0);
+    if(start_remote){net_put(13);net_flush();}
     while(retries<10){
+        if(!started){
+            ansi_text(crc_mode?"\rWaiting (CRC) ":"\rWaiting (checksum) ");
+            if(retries==9)ansi_text("10");else ansi_feed('1'+retries);
+            ansi_text("/10  0 bytes\033[K");
+            net_put(crc_mode?'C':NAK);
+        }
         c=x_header(started?WAIT:150);
         if(c==CAN||c==-2)break;
         if(c==EOT){ok=1;break;}
         if(c!=SOH&&c!=STX){
             retries++;if(!started&&retries>=4)crc_mode=0;
-            net_put(!started&&crc_mode?'C':NAK);continue;
+            if(started)net_put(NAK);continue;
         }
+        if(!started)ansi_text("\rReceiving first XMODEM block...\033[K");
         started=1;size=c==SOH?128:1024;
         if(c==STX)crc_mode=1;
         a=net_wait(150);if(a==-2)break;if(a<0)goto retry;
@@ -111,6 +118,7 @@ int xmodem_receive(const char *name){
 retry:
         retries++;net_put(NAK);
     }
+    if(!ok&&retries>=10&&received==0)ansi_text("\r\nNo XMODEM data received.\r\n");
     if(esx_f_close(fd))ok=0;
     if(ok){net_put(ACK);net_flush();}else{cancel();esx_f_unlink(name);}return ok;
 }

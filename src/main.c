@@ -166,13 +166,14 @@ static void transfer_menu(void){
     print("Start transfer on BBS.\r\n\r\n"
           "[1] XMODEM download       [2] XMODEM upload (128)\r\n"
           "[3] XMODEM-1K upload      [4] ZMODEM download\r\n"
-          "[5] ZMODEM upload         [B] Back\r\n\r\nBREAK cancels. Files: current SD directory.\r\n");
+          "[5] ZMODEM upload         [6] XMODEM download + ENTER\r\n"
+          "[B] Back\r\n\r\nBREAK cancels. Files: current SD directory.\r\n");
     k=key_wait();
-    if(k<'1'||k>'5')return;
+    if(k<'1'||k>'6')return;
     if(k!='4'&&(!prompt("File name / path: ",selected_name,sizeof(selected_name),0)||!*selected_name))return;
     status("Transferring...");
     switch(k){
-        case '1':ok=xmodem_receive(selected_name);break;
+        case '1':case '6':ok=xmodem_receive(selected_name,k=='6');break;
         case '2':ok=xmodem_send(selected_name,0);break;
         case '3':ok=xmodem_send(selected_name,1);break;
         case '4':ok=zmodem_receive();break;

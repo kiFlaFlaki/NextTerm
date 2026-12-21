@@ -59,8 +59,9 @@ Prepare the corresponding transfer on the remote BBS first. Press EDIT and selec
 - **3** XMODEM-1K upload (1024-byte blocks with CRC).
 - **4** ZMODEM download, including multiple files. A standard ZMODEM initiation sequence also triggers a download automatically from the terminal.
 - **5** ZMODEM upload. Enter the filename on the SD card.
+- **6** XMODEM download + ENTER. Use this when the BBS is waiting for ENTER to start its sender, such as the Outsoftware XMODEM 1K/CRC start screen. NextTerm sends ENTER after opening the destination file, then starts the XMODEM handshake. If the BBS sender is already running, select **1**.
 
-The transfer screen shows a live byte counter as blocks are successfully received or acknowledged. XMODEM downloads first request CRC mode, retry the handshake, then fall back to the original checksum mode if the sender requires it. Telnet transfers request binary mode in both directions.
+The transfer screen shows the current handshake attempt while waiting for the XMODEM sender and a live byte counter as blocks are successfully received or acknowledged. XMODEM downloads first request CRC mode, retry the handshake, then fall back to the original checksum mode if the sender requires it. Telnet transfers request binary mode in both directions.
 
 XMODEM requires you to enter the output filename manually. The final block may contain 0x1A padding because XMODEM does not communicate the original file length. ZMODEM communicates the filename and file size, supports CRC-16 and CRC-32 verification during downloads, and supports retrying from a requested position within the same transfer. Uploads use compatible CRC-16 framing.
 
