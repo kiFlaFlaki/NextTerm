@@ -61,7 +61,7 @@ Prepare the corresponding transfer on the remote BBS first. Press EDIT and selec
 - **5** ZMODEM upload. Enter the filename on the SD card.
 - **6** XMODEM download + ENTER. Use this when the BBS is waiting for ENTER to start its sender, such as the Outsoftware XMODEM 1K/CRC start screen. NextTerm sends ENTER after opening the destination file, then starts the XMODEM handshake. If the BBS sender is already running, select **1**.
 
-The transfer screen shows the current handshake attempt while waiting for the XMODEM sender and a live byte counter as blocks are successfully received or acknowledged. XMODEM downloads first request CRC mode, retry the handshake, then fall back to the original checksum mode if the sender requires it. Telnet transfers request binary mode in both directions.
+The transfer screen shows the current handshake attempt while waiting for the XMODEM sender and a live byte counter as blocks are successfully received or acknowledged. XMODEM downloads first request CRC mode, retry the handshake, then fall back to the original checksum mode if the sender requires it. Telnet transfers request binary mode in both directions. If an XMODEM packet fails validation, the receiver also retries without Telnet byte decoding for compatibility with BBSes that send unescaped binary data. Every accepted block must pass its CRC or checksum. Packet errors report the header, received length or checksum and any detected UART error.
 
 XMODEM requires you to enter the output filename manually. The final block may contain 0x1A padding because XMODEM does not communicate the original file length. ZMODEM communicates the filename and file size, supports CRC-16 and CRC-32 verification during downloads, and supports retrying from a requested position within the same transfer. Uploads use compatible CRC-16 framing.
 
@@ -123,7 +123,7 @@ On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 K
 - JNEXT 1.5.19 tests verified the rendered NEX screen, punctuation, DELETE/Backspace, Wi-Fi join through the emulated ESP module, and adding, reading and deleting phonebook entries using emulated esxDOS. The EXTEND and CAPS SHIFT + 9 shortcuts were verified to produce ASCII 27.
 - The ANSI parser was tested for cursor movement, SGR colors, insertion and deletion, autowrap, scrolling regions and the alternate screen.
 - XMODEM, XMODEM-1K and ZMODEM were tested in both directions against lrzsz 0.12.20 through a host-side test interface. ZMODEM downloads were also verified with both CRC formats and multiple files.
-- XMODEM reception was additionally verified on the emulated Z80N through a simulated ESP UART connection, including queued BBS text, Telnet binary negotiation, a CRC error and retransmission, duplicate blocks, both block sizes, the progress counter and byte-exact SD file output. The host tests also cover the checksum fallback.
+- XMODEM reception was additionally verified on the emulated Z80N through a simulated ESP UART connection, including queued BBS text, Telnet binary negotiation, a CRC error and retransmission, duplicate blocks, both block sizes, the progress counter and byte-exact SD file output. Both Telnet-escaped and unescaped binary senders completed byte-exact downloads. The host tests also cover the checksum fallback.
 
 Physical ZX Spectrum Next testing of live TCP connections, the keyboard and file transfers remains pending, as behavior can depend on the installed ESP firmware.
 

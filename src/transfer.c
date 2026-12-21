@@ -46,6 +46,21 @@ static int x_header(unsigned frames){
     }while((uint16_t)(ticks()-start)<frames);
     return -1;
 }
+static void x_error(const char *reason,unsigned got,unsigned expected){
+    char n[6];
+    ansi_text("\r");ansi_text(reason);ansi_text(" ");
+    format_number(n,got,0);ansi_text(n);ansi_text("/");
+    format_number(n,expected,0);ansi_text(n);
+    if(uart_rx_error)ansi_text(" UART ERR");
+    ansi_text("\033[K\r\n");
+}
+/* After a corrupt or incomplete packet, wait for the sender to go idle
+   before requesting retransmission. This avoids treating its tail as a header. */
+static int x_purge(void){
+    uint16_t start=ticks();int c;
+    do{c=net_wait(20);}while(c>=0&&(uint16_t)(ticks()-start)<100);
+    net_packet_raw(0);return c!=-2;
+}
 int xmodem_send(const char *name,int use_1k){
     uint8_t fd=open_read(name),seq=1,sum,crc_mode;uint16_t size,i,count,crc;int c,retry,ok=0;
     uint32_t sent=0;
@@ -74,9 +89,10 @@ done:
     esx_f_close(fd);if(!ok)cancel();return ok;
 }
 int xmodem_receive(const char *name,int start_remote){
-    uint8_t fd=open_write(name),seq=1,sum,crc_mode=1,started=0,retries=0,ok=0;unsigned size,i,crc,check;int c,a,b;
+    uint8_t fd=open_write(name),seq=1,sum,crc_mode=1,started=0,retries=0,ok=0,raw=0;unsigned size,i,crc,check;int c,a,b;
     uint32_t received=0;
     if(fd==BAD){ansi_text("Cannot create file.\r\n");return 0;}
+    uart_rx_error=0;
     net_binary();net_flush();progress(0);
     if(start_remote){net_put(13);net_flush();}
     while(retries<10){
@@ -86,38 +102,45 @@ int xmodem_receive(const char *name,int start_remote){
             ansi_text("/10  0 bytes\033[K");
             net_put(crc_mode?'C':NAK);
         }
-        c=x_header(started?WAIT:150);
+        c=x_header(150);
         if(c==CAN||c==-2)break;
         if(c==EOT){ok=1;break;}
         if(c!=SOH&&c!=STX){
             retries++;if(!started&&retries>=4)crc_mode=0;
             if(started)net_put(NAK);continue;
         }
-        if(!started)ansi_text("\rReceiving first XMODEM block...\033[K");
-        started=1;size=c==SOH?128:1024;
+        size=c==SOH?128:1024;
+        net_packet_raw(raw);
         if(c==STX)crc_mode=1;
-        a=net_wait(150);if(a==-2)break;if(a<0)goto retry;
-        b=net_wait(150);if(b==-2)break;if(b<0)goto retry;
+        a=net_wait(150);if(a==-2)break;if(a<0){x_error("Header timeout",0,2);goto retry;}
+        b=net_wait(150);if(b==-2)break;if(b<0){x_error("Header timeout",1,2);goto retry;}
+        if(((a+b)&255)==255&&a==seq)started=1;
         crc=0;sum=0;
         for(i=0;i<size;i++){
             c=net_wait(150);if(c<0)break;buf[i]=c;crc=crc16(crc,c);sum+=c;
         }
         if(c==-2)break;
         if(i==size){
+            started=1;
             c=net_wait(150);check=(unsigned)c;
             if(crc_mode&&c>=0){c=net_wait(150);check=(check<<8)|(uint8_t)c;}
             if(c==-2)break;
             if(c>=0&&((a+b)&255)==255&&check==(crc_mode?crc:sum)){
                 if(a==seq){
-                    if(esx_f_write(fd,buf,size)!=size)break;
-                    seq++;net_put(ACK);received+=size;progress(received);retries=0;continue;
+                    if(esx_f_write(fd,buf,size)!=size){ansi_text("\r\nSD write failed.\r\n");break;}
+                    net_packet_raw(0);seq++;net_put(ACK);received+=size;progress(received);retries=0;continue;
                 }
-                if(a==(uint8_t)(seq-1)){net_put(ACK);retries=0;continue;}
+                if(received&&a==(uint8_t)(seq-1)){net_packet_raw(0);net_put(ACK);retries=0;continue;}
             }
-        }
+            if(c<0)x_error("Missing check",i,size);
+            else if(((a+b)&255)!=255||a!=seq)x_error("Block header",a,b);
+            else x_error("CRC/checksum",check,crc_mode?crc:sum);
+        }else x_error("Short block",i,size);
 retry:
-        retries++;net_put(NAK);
+        if(!x_purge())break;
+        raw^=1;retries++;if(started)net_put(NAK);
     }
+    net_packet_raw(0);
     if(!ok&&retries>=10&&received==0)ansi_text("\r\nNo XMODEM data received.\r\n");
     if(esx_f_close(fd))ok=0;
     if(ok){net_put(ACK);net_flush();}else{cancel();esx_f_unlink(name);}return ok;

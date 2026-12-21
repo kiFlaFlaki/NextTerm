@@ -62,7 +62,7 @@ static uint8_t rendition(void) {
     return attr;
 }
 static void erase(unsigned p,unsigned n){video_fill(p,n,' ',rendition()&254);}
-void ansi_cursor(uint8_t visible){video_cursor(pos(),visible&&t.visible);}
+void ansi_cursor(uint8_t visible) NEXT_FASTCALL {video_cursor(pos(),visible&&t.visible);}
 static void scroll_up(unsigned a,unsigned b,unsigned n){
     unsigned p=a*COLS,rows=b-a+1;if(n>rows)n=rows;
     if(n<rows)video_move(p,p+n*COLS,(rows-n)*COLS);
@@ -184,7 +184,7 @@ static uint8_t dec_graph(uint8_t c){
     static const uint8_t glyphs[]={4,177,9,12,13,10,248,241,10,11,217,191,218,192,197,196,196,196,196,196,195,180,193,194,179,243,242,227,216,156,250};
     if(c>=96&&c<=126)return glyphs[c-96];return c;
 }
-void ansi_feed(uint8_t c){
+void ansi_feed(uint8_t c) NEXT_FASTCALL {
     static uint8_t last_print,osc_esc;
     unsigned p;
     if(c==7&&mode!=4){terminal_bell();return;}
@@ -232,9 +232,9 @@ void ansi_feed(uint8_t c){
     video_cell(p,c,rendition());
     if(t.x<COLS-1)t.x++;else if(t.wrap)t.pending=1;
 }
-void ansi_receive(uint8_t c){capture=1;ansi_feed(c);capture=0;}
-void ansi_text(const char *s){while(*s)ansi_feed(*s++);}
-void ansi_key(int k){
+void ansi_receive(uint8_t c) NEXT_FASTCALL {capture=1;ansi_feed(c);capture=0;}
+void ansi_text(const char *s) NEXT_FASTCALL {while(*s)ansi_feed(*s++);}
+void ansi_key(int k) NEXT_FASTCALL {
     if(k>=KEY_UP&&k<=KEY_RIGHT){
         static const char arrows[]="ABDC";net_put(27);net_put(t.app?'O':'[');net_put(arrows[k-KEY_UP]);
     }else if(k==KEY_DELETE)net_text("\033[3~");

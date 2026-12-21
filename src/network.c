@@ -4,7 +4,7 @@
 #include "format.h"
 #include <intrinsic.h>
 uint8_t connected;
-static uint8_t telnet_mode,tn_state,tn_cmd,tn_opt,tn_sub;
+static uint8_t telnet_mode,tn_state,tn_cmd,tn_opt,tn_sub,packet_raw;
 static uint8_t tn_local[8],tn_remote[8];
 static uint8_t direct,manual_connected,notice_len,direct_len;
 static char notice[8];
@@ -125,7 +125,7 @@ int esp_connect(const char *host,unsigned port,uint8_t telnet) {
     uart_text(cmd);uart_text("\r\n");
     connected=1;
     if(!modem_wait(MODEM_OK,1000)){esp_disconnect();return 0;}
-    telnet_mode=telnet;tn_state=0;tn_sub=0;
+    telnet_mode=telnet;tn_state=packet_raw=0;tn_sub=0;
     memset(tn_local,0,sizeof(tn_local));memset(tn_remote,0,sizeof(tn_remote));
     strcpy(connected_site,host);
     connected=1;
@@ -137,7 +137,7 @@ void esp_disconnect(void) {
     txlen=0;at("AT+CIPCLOSE","OK",100);
 }
 void net_direct_begin(void) {
-    telnet_mode=0;tn_state=0;direct=1;notice_len=direct_len=0;
+    telnet_mode=packet_raw=0;tn_state=0;direct=1;notice_len=direct_len=0;
     if(!manual_connected)connected_site[0]=0;
 }
 void net_direct_end(void){direct=0;}
@@ -218,6 +218,9 @@ void net_binary(void){
         if(!tn_remote[0]){tn_remote[0]=1;tn_reply(253,0);}
     }
 }
+/* In case a BBS sends unescaped binary data, XMODEM can retry a block
+   without Telnet decoding. Headers/control traffic still use normal Telnet. */
+void net_packet_raw(uint8_t on) NEXT_FASTCALL {packet_raw=on;}
 static int opt_index(uint8_t opt) {
     switch(opt){case 0:return 0;case 1:return 1;case 3:return 2;case 24:return 3;case 31:return 4;}
     return -1;
@@ -246,7 +249,7 @@ static void negotiate(uint8_t opt) {
 int net_get(void) {
     int c;
     while((c=transport_get())>=0) {
-        if(!telnet_mode)return c;
+        if(!telnet_mode||packet_raw)return c;
         switch(tn_state) {
             case 0:if(c!=255)return c;tn_state=1;break;
             case 1:
@@ -271,11 +274,11 @@ int net_get(void) {
     }
     return -1;
 }
-void net_put(uint8_t c) {
+void net_put(uint8_t c) NEXT_FASTCALL {
     net_raw_put(c);if(telnet_mode&&c==255)net_raw_put(c);
 }
-void net_text(const char *s) {while(*s)net_put(*s++);}
-int net_wait(unsigned frames) {
+void net_text(const char *s) NEXT_FASTCALL {while(*s)net_put(*s++);}
+int net_wait(unsigned frames) NEXT_FASTCALL {
     uint16_t start=ticks();int c;
     do{
         c=net_get();if(c>=0)return c;

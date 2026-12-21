@@ -2,6 +2,11 @@
 #define PLATFORM_H
 #include <stdint.h>
 #include <stddef.h>
+#ifdef __SDCC
+#define NEXT_FASTCALL __z88dk_fastcall
+#else
+#define NEXT_FASTCALL
+#endif
 #define COLS 80
 #define ROWS 30
 #define SCREEN_ROWS 32
