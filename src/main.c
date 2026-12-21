@@ -116,7 +116,7 @@ static void directory(void){
             print(message);nl();
         }
         if(!count)print("No entries.\r\n");
-        print("\r\n[A] Add   [E] Edit   [D] Delete   [C] Connect   [B] Back\r\n");
+        print("\r\nNumber+ENTER connects | [A] Add [E] Edit [D] Delete [C] Connect [B] Back\r\n");
         k=key_wait();
         if(k>='A'&&k<='Z')k|=32;
         if(k=='b'||k==KEY_BREAK||k==KEY_MENU)return;
@@ -126,8 +126,13 @@ static void directory(void){
                 entries[count++]=edit;
                 if(!save_book()){count--;status("Directory save failed.");pause_();}
             }
-        }else if(k=='d'||k=='c'||k=='e'){
-            if(!prompt("Entry number: ",number,sizeof(number),0))continue;
+        }else if(k=='d'||k=='c'||k=='e'||(k>='0'&&k<='9')){
+            uint8_t mode=PROMPT_PLAIN;
+            if(k>='0'&&k<='9'){
+                number[0]=k;number[1]=0;
+                mode=PROMPT_EDIT;k='c';
+            }
+            if(!prompt("Entry number: ",number,sizeof(number),mode))continue;
             n=parse_port(number);if(!n||n>count)continue;n--;
             if(k=='c'){if(dial(&entries[n]))return;}
             else {

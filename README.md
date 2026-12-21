@@ -46,7 +46,7 @@ Entering ATE0, AT and AT+GMR, receiving valid ESP responses and returning to the
 
 ## Phonebook
 
-The phonebook supports up to 24 entries, each with a name, hostname or IP address, port and Telnet/Raw mode. Use **A** to add an entry, **E** to edit it, **D** to delete it and **C** to connect. To edit an entry, select its number. The current values are prefilled. Use DELETE to modify a field, ENTER to confirm it and BREAK to cancel editing.
+The phonebook supports up to 24 entries, each with a name, hostname or IP address, port and Telnet/Raw mode. To connect, type the entry number (1–24) and press ENTER, or select **C** to open the number prompt. Use **A** to add an entry, **E** to edit it and **D** to delete it. To edit an entry, select its number. The current values are prefilled. Use DELETE to modify a field, ENTER to confirm it and BREAK to cancel editing.
 
 Entries are stored in `NEXTTERM.DIR` in the current directory on the SD card. `NEXTTERM.BAK` retains the previous version. If saving fails, the original entry is restored.
 
