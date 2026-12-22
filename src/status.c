@@ -45,13 +45,10 @@ void status_update(void){
     else if(online)elapsed+=seconds;
     initialized=1;was_connected=online;was_viewing=view;
     {
-        unsigned kb100=(unsigned)((history_size()*100UL+512)>>10);
         unsigned len,prefix,site_len=0,room;
         const char *site=net_connected_site();
         if(!*site)site="(unknown)";
         char *p=format_time(format_text(status_text," | "),elapsed);
-        p=format_number(format_text(p," | Buffer "),kb100/100,0);*p++='.';
-        p=format_text(format_number(p,kb100%100,2),"/512 KB");
         if(view)format_text(p," HISTORY");
         len=strlen(status_text);prefix=online?9:7;
         room=71-len-prefix-1;
