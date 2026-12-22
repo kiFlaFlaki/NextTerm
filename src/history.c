@@ -116,6 +116,8 @@ void history_end(void){browsing=0;video_view_end();}
 uint8_t history_key(int k) NEXT_FASTCALL{
     uint8_t n;
     uint32_t limit;
+    if(k==KEY_BBS_PAGE_UP)k=KEY_PAGE_UP;
+    if(k==KEY_BBS_PAGE_DOWN)k=KEY_PAGE_DOWN;
     if(k==KEY_MENU||k==KEY_BREAK||k==27||k==13)return 0;
     if(k!=KEY_UP&&k!=KEY_DOWN&&k!=KEY_PAGE_UP&&k!=KEY_PAGE_DOWN)return 1;
     flush();cache_valid=0;

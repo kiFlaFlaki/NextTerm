@@ -239,6 +239,8 @@ void ansi_key(int k) NEXT_FASTCALL {
         static const char arrows[]="ABDC";net_put(27);net_put(t.app?'O':'[');net_put(arrows[k-KEY_UP]);
     }else if(k==KEY_DELETE)net_text("\033[3~");
     else if(k==KEY_HOME)net_text("\033[H");
+    else if(k==KEY_BBS_PAGE_UP)net_text("\033[5~");
+    else if(k==KEY_BBS_PAGE_DOWN)net_text("\033[6~");
     else if(k==KEY_END)net_text("\033[F");
     else if(k>0&&k<256)net_put(k);
 }

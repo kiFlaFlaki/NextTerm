@@ -51,11 +51,11 @@ void draw_main_menu(void){
         "View text buffer","Save text buffer","Clear text buffer","Configure Wi-Fi"
     };
     static const char *const keys[]={
-        "EDIT","TRUE VIDEO","INV VIDEO","DELETE","EXTEND or CAPS SHIFT + 9",
+        "EDIT","TRUE VIDEO / INV VIDEO","CAPS SHIFT + UP / DOWN","DELETE","EXTEND or CAPS SHIFT + 9",
         "CAPS + SYMBOL + letter","BREAK"
     };
     static const char *const actions[]={
-        "Open online menu","Scroll up one page","Scroll down one page",
+        "Open online menu","History page up / down","ANSI BBS Page Up / Down",
         "Backspace","Send ESC","Send Ctrl + letter","Send Ctrl-C / cancel"
     };
     static const uint8_t rows[]={5,6,7,8,13,14,15,28};

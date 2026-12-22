@@ -34,6 +34,7 @@ static int raw_key(void) {
         '"',';',0,']','[', 13,'=','+','-','^',' ',0,'.',',','*'};
     uint8_t ext=reg_read(0xb0), e=reg_read(0xb1), bits[8], i,j;
     uint8_t cs,ss,c;
+    static uint8_t page_arrow,page_digit;
     if(e&0x40) return KEY_MENU;
     if(e&0x20) return KEY_BREAK;
     if(e&0x08) return KEY_PAGE_UP;
@@ -46,12 +47,21 @@ static int raw_key(void) {
     if(ext&0x40) return '"';
     if(ext&0x20) return ',';
     if(ext&0x10) return '.';
-    if(ext&8) return KEY_UP;
-    if(ext&4) return KEY_DOWN;
+    /* Keep a shifted key shifted until release, even if CAPS comes up first. */
+    page_arrow&=ext;
+    if(ext&12){
+        uint8_t arrow=ext&8?8:4;
+        if(!(z80_inp(0xfefe)&1))page_arrow=arrow;
+        if(page_arrow==arrow)return arrow==8?KEY_BBS_PAGE_UP:KEY_BBS_PAGE_DOWN;
+        return arrow==8?KEY_UP:KEY_DOWN;
+    }
     if(ext&2) return KEY_LEFT;
     if(ext&1) return KEY_RIGHT;
     for(i=0;i<8;i++) bits[i]=(uint8_t)(~z80_inp(((uint16_t)(255^(1u<<i))<<8)|0xfe))&31;
     cs=bits[0]&1; ss=bits[7]&2;
+    page_digit&=bits[3];
+    if(cs&&!ss)page_digit=bits[3]&12;
+    if(page_digit)return page_digit&4?KEY_BBS_PAGE_UP:KEY_BBS_PAGE_DOWN;
     bits[0]&=30; bits[7]&=29;
     for(i=0;i<8;i++) for(j=0;j<5;j++) if(bits[i]&(1<<j)) {
         c=normal[i*5+j];

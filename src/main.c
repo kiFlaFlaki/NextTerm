@@ -282,6 +282,10 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
         if(zstate&&(uint16_t)(ticks()-last_z)>100){uint8_t i;for(i=1;i<zstate;i++)ansi_receive(zstart[i-1]);zstate=0;}
         if(!direct&&!connected){if(net_pending())continue;break;}
         k=key_poll();
+        if(viewing||direct||encoding_mode){
+            if(k==KEY_BBS_PAGE_UP)k=KEY_PAGE_UP;
+            if(k==KEY_BBS_PAGE_DOWN)k=KEY_PAGE_DOWN;
+        }
         if(viewing){
             if(k&&!history_key(k)){history_end();viewing=0;}
         }else if(k==KEY_PAGE_UP||k==KEY_PAGE_DOWN){
@@ -336,7 +340,7 @@ void main(void){
         if(k=='t'||k=='T')next_encoding();
         else if(k=='w'||k=='W')wifi();
         else if(k=='p'||k=='P')directory();
-        else if(k=='h'||k=='H'||k==KEY_PAGE_UP||k==KEY_PAGE_DOWN)browse_text();
+        else if(k=='h'||k=='H'||k==KEY_PAGE_UP||k==KEY_PAGE_DOWN||k==KEY_BBS_PAGE_UP||k==KEY_BBS_PAGE_DOWN)browse_text();
         else if(k=='s'||k=='S')save_text();
         else if(k=='x'||k=='X')clear_text();
         else if(k=='c'||k=='C'){title("CONNECT");if(get_entry(ENTRY_DIRECT))dial(&edit);}

@@ -1,6 +1,7 @@
 #include "screens.h"
 #include "format.h"
 #include "network.h"
+#include "atascii.h"
 #include "history.h"
 #include <string.h>
 #pragma codeseg PAGE_20
@@ -153,7 +154,7 @@ static void session_key(unsigned pos,char key,const char *label,uint16_t color){
 }
 
 void draw_session(uint8_t direct,uint8_t echo){
-    static const char *const keys[]={"EDIT / BREAK","TRUE VIDEO","INV VIDEO","DELETE"};
+    static const char *const keys[]={"EDIT / BREAK","TRUE VIDEO","INV VIDEO","DELETE","CAPS SHIFT + UP / DOWN","CAPS SHIFT + 3 / 4"};
     static const char *const hints[]={"Return to terminal","Scroll up one page","Scroll down one page","Backspace"};
     uint8_t cyan=video_attr(0x03f,0,0),green=video_attr(0x0f4,0,0);
     uint8_t gold=video_attr(0x1f9,0,0),i;
@@ -187,13 +188,13 @@ void draw_session(uint8_t direct,uint8_t echo){
     }
     video_fill(AT(16,3),74,196,cyan);
     text_at(AT(16,5),cyan," KEYBOARD SHORTCUTS ");
-    for(i=0;i<4;i++){
+    for(i=0;i<6;i++){
         unsigned pos=AT(18+i,3);
         uint16_t bg=i&1?0x001:0x00a;
         uint8_t white=video_attr(0x1ff,bg,0);
         video_fill(pos,74,' ',white);
         text_at(pos+4,video_attr(0x0ef,bg,0),keys[i]);
-        text_at(pos+38,white,hints[i]);
+        text_at(pos+38,white,i<4?hints[i]:direct||encoding_mode?"History page up / down":"BBS Page Up / Down");
     }
     if(uart_rx_error)text_at(AT(24,4),gold,"UART RX: FIFO full / error.");
     video_fill(AT(26,3),74,196,cyan);

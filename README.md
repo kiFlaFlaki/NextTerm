@@ -23,8 +23,9 @@ Next core 3.1.5 or later is required for the dedicated keyboard keys. The ESP mu
 | DELETE or CAPS SHIFT + 0 | Backspace (ASCII 8) |
 | . , ; " | Period, comma, semicolon, quotation mark |
 | Arrow keys | ANSI cursor movement, or one-line scrolling in history |
-| TRUE VIDEO / Page Up | Open history and scroll up one page |
-| INV VIDEO / Page Down | Scroll down one page in history |
+| CAPS SHIFT + Up / Down or CAPS SHIFT + 3 / 4 | Page Up / Page Down on an ANSI BBS |
+| TRUE VIDEO | Open history and scroll up one page |
+| INV VIDEO | Scroll down one page in history |
 | ENTER | CR |
 | CAPS SHIFT | Uppercase letter |
 | CAPS LOCK | Toggle uppercase/lowercase |
@@ -127,7 +128,7 @@ Options **H**, **S** and **X** are available from the main menu and the online E
 Existing files are protected from overwriting.
 - **X** Clear the buffer after confirmation. Capture resumes automatically with the next received text.
 
-**TRUE VIDEO / Page Up** and **INV VIDEO / Page Down** scroll by one page. In the history viewer, the up/down arrows scroll one line at a time. EDIT, ESC, BREAK or ENTER returns to the live screen.
+**TRUE VIDEO** and **INV VIDEO** scroll local history by one page. During a live ANSI session, **CAPS SHIFT + Up** and **CAPS SHIFT + Down** send Page Up (`ESC [ 5 ~`) and Page Down (`ESC [ 6 ~`) to the BBS. **CAPS SHIFT + 3** and **CAPS SHIFT + 4** do the same. In history, ATASCII, PETSCII and direct AT mode, both combinations page through local history instead. In the history viewer, the up/down arrows scroll one line at a time. EDIT, ESC, BREAK or ENTER returns to the live screen.
 
 The bottom status bar displays CONNECTED or OFFLINE, the connected hostname (including manual AT+CIPSTART connections), connection duration, the selected emulation (ANSI, ATASCII or PETSCII, with ASCII shown in direct AT mode), the HISTORY indicator while browsing and the time from the NextZXOS RTC. The connection timer and clock advance every second using system frames (50/60 Hz), with the clock synchronized to the RTC. Long hostnames are shortened with a `~` so that all fields fit. If the RTC is unavailable, the clock displays `--:--:--`. Direct AT mode recognizes the CONNECT and CLOSED notifications from the ESP.
 

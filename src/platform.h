@@ -23,6 +23,8 @@
 #define KEY_END 264
 #define KEY_PAGE_UP 265
 #define KEY_PAGE_DOWN 266
+#define KEY_BBS_PAGE_UP 267
+#define KEY_BBS_PAGE_DOWN 268
 void hardware_init(void);
 void terminal_bell(void);
 #ifdef __SDCC
