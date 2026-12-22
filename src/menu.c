@@ -47,7 +47,7 @@ static void monitor(void){
 void draw_main_menu(void){
     static const char *const items[]={
         "Connect to host","Dialing directory","Direct ESP / AT terminal","Encoding",
-        "Configure Wi-Fi","View text buffer","Save text buffer","Clear text buffer"
+        "View text buffer","Save text buffer","Clear text buffer","Configure Wi-Fi"
     };
     static const char *const keys[]={
         "EDIT","TRUE VIDEO","INV VIDEO","DELETE","EXTEND or CAPS SHIFT + 9",
@@ -57,8 +57,8 @@ void draw_main_menu(void){
         "Open online menu","Scroll up one page","Scroll down one page",
         "Backspace","Send ESC","Send Ctrl + letter","Send Ctrl-C / cancel"
     };
-    static const uint8_t rows[]={5,6,7,8,9,13,14,15};
-    static const char hotkeys[]="CPATWHSX";
+    static const uint8_t rows[]={5,6,7,8,13,14,15,28};
+    static const char hotkeys[]="CPATHSXW";
     uint8_t i,a,cyan=bank_color(0x03f,0),white=bank_color(0x1ff,0);
     uint8_t gold=bank_color(0x1f9,0),bar=bank_color(0x1ff,0x013);
     uint8_t key=bank_color(0,0x03f),buffer=bank_color(0,0x0f4);
@@ -69,7 +69,7 @@ void draw_main_menu(void){
     rule(AT(11,3),34,bank_color(0x0f4,0)," TEXT BUFFER ");
     for(i=0;i<8;i++){
         unsigned pos=AT(rows[i],4);
-        a=i<5?key:buffer;
+        a=i<4?key:i<7?buffer:bank_color(0,0x1f9);
         video_fill(pos,3,' ',a);
         video_cell(pos+1,hotkeys[i],a);
         label(pos+5,white,items[i]);
@@ -77,13 +77,13 @@ void draw_main_menu(void){
     label(AT(8,20),gold,encoding_mode==PETSCII_MODE?"PETSCII 40x25":
           encoding_mode==ATASCII_MODE?"ATASCII 40x24":"ANSI / CP437");
     monitor();
-    rule(AT(18,3),74,cyan," KEYBOARD SHORTCUTS ");
+    rule(AT(17,3),74,cyan," KEYBOARD SHORTCUTS ");
     for(i=0;i<7;i++){
-        unsigned pos=AT(20+i,3);
+        unsigned pos=AT(19+i,3);
         a=bank_color(0x1ff,i&1?0x00a:0x001);
         video_fill(pos,74,' ',a);
         label(pos+4,bank_color(0x0ef,i&1?0x00a:0x001),keys[i]);
         label(pos+38,a,actions[i]);
     }
-    video_fill(AT(28,3),74,196,cyan);
+    video_fill(AT(26,3),74,196,cyan);
 }
