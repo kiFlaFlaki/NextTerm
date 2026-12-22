@@ -5,13 +5,15 @@ static uint8_t pet_reverse,pet_saved[4],pet_alt;
 static const uint8_t pet_controls[16]={
     144,5,28,159,156,30,31,158,129,149,150,151,152,153,154,155
 };
-/* C64 color order, RGB333. */
+/* Keep the C64 blue background separate from the 16 selectable inks.
+   Blue ($1F) must remain visible for both text and reversed menu labels. */
+enum { PET_PAPER=0x04c };
 static const uint16_t pet_colors[16]={
-    0,511,0x109,0x0ee,0x14c,0x06a,0x04c,0x1ba,
+    0,511,0x109,0x0ee,0x14c,0x06a,0x12f,0x1ba,
     0x151,0x0c8,0x19b,0x092,0x0db,0x135,0x0df,0x16d
 };
 static void pet_ink(uint8_t index){
-    uint16_t ink=pet_colors[index],paper=pet_colors[6];
+    uint16_t ink=pet_colors[index],paper=PET_PAPER;
     at_normal=bank_color(ink,paper);
     at_inverse=bank_color(paper,ink);
 }

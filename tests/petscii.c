@@ -13,7 +13,10 @@ static void intrinsic_di(void){}
 static void intrinsic_ei(void){}
 uint8_t reg_read(uint8_t r){(void)r;return 0;}
 void reg_write(uint8_t r,uint8_t v){(void)r;(void)v;}
-static uint8_t bank_color(uint16_t fg,uint16_t bg){return fg==0x04c&&bg!=fg?4:2;}
+static uint8_t bank_color(uint16_t fg,uint16_t bg){
+    assert(fg!=bg);
+    return fg==0x04c?4:2;
+}
 void video_cell(unsigned p,uint8_t c,uint8_t a){
     assert(p>=2*COLS&&p<27*COLS);
     tile[p]=c;attr[p]=a;
@@ -29,6 +32,10 @@ void video_fill(unsigned p,unsigned n,uint8_t c,uint8_t a){
 int main(void){
     unsigned i;
     pet_init();
+    /* Blue reverse labels and ordinary blue text must both be visible. */
+    pet_receive(31);pet_receive(18);pet_receive('2');pet_receive(146);pet_receive('I');
+    assert(attr[PET_TOP]==(4|1)&&attr[PET_TOP+2]==(2|1));
+    pet_clear();
     for(i=0;i<256;i++){
         unsigned sc=pet_glyph(i&127,i>>7);
         assert(sc<128||sc-128<sizeof(pet_shapes)/8);
