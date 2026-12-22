@@ -4,6 +4,18 @@
 
 [Download NextTerm.nex](NextTerm.nex?raw=true) and launch it from the NextZXOS browser.
 
+## Screenshots
+
+Select an image to see it at full size.
+
+| Main menu | Dialing directory |
+|:---:|:---:|
+| [![NextTerm main menu with terminal settings and buffer controls](docs/screenshots/main-menu.png)](docs/screenshots/main-menu.png) | [![Phonebook with 24 sample entries and color-coded connection modes](docs/screenshots/directory.png)](docs/screenshots/directory.png) |
+| **Online menu** | **File transfer** |
+| [![Online session with local echo, encoding and buffer usage](docs/screenshots/online.png)](docs/screenshots/online.png) | [![XMODEM and ZMODEM download and upload options](docs/screenshots/transfers.png)](docs/screenshots/transfers.png) |
+
+These JNEXT captures use sample data. The main and online menus were captured before the [Page Up and Page Down shortcuts](#keyboard) were added.
+
 ## Getting started
 
 1. Copy `NextTerm.nex` to a directory on your SD card.
