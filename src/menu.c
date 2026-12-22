@@ -47,7 +47,7 @@ static void monitor(void){
 void draw_main_menu(void){
     static const char *const items[]={
         "Connect to host","Dialing directory","Direct ESP / AT terminal","Encoding",
-        "View text buffer","Save text buffer","Clear text buffer","Configure Wi-Fi"
+        "Configure Wi-Fi","View text buffer","Save text buffer","Clear text buffer"
     };
     static const char *const keys[]={
         "EDIT","TRUE VIDEO","INV VIDEO","DELETE","EXTEND or CAPS SHIFT + 9",
@@ -57,8 +57,8 @@ void draw_main_menu(void){
         "Open online menu","Scroll up one page","Scroll down one page",
         "Backspace","Send ESC","Send Ctrl + letter","Send Ctrl-C / cancel"
     };
-    static const uint8_t rows[]={5,6,7,8,12,13,14,16};
-    static const char hotkeys[]="CPATHSXW";
+    static const uint8_t rows[]={5,6,7,8,9,13,14,15};
+    static const char hotkeys[]="CPATWHSX";
     uint8_t i,a,cyan=bank_color(0x03f,0),white=bank_color(0x1ff,0);
     uint8_t gold=bank_color(0x1f9,0),bar=bank_color(0x1ff,0x013);
     uint8_t key=bank_color(0,0x03f),buffer=bank_color(0,0x0f4);
@@ -66,10 +66,10 @@ void draw_main_menu(void){
     label(0,bar,"NextTerm v1.00");
     label(COLS-10,bar,"kiFla 2026");
     rule(AT(3,3),34,cyan," TERMINAL ");
-    rule(AT(10,3),34,bank_color(0x0f4,0)," TEXT BUFFER ");
+    rule(AT(11,3),34,bank_color(0x0f4,0)," TEXT BUFFER ");
     for(i=0;i<8;i++){
         unsigned pos=AT(rows[i],4);
-        a=i<4?key:i<7?buffer:bank_color(0,0x1f9);
+        a=i<5?key:buffer;
         video_fill(pos,3,' ',a);
         video_cell(pos+1,hotkeys[i],a);
         label(pos+5,white,items[i]);
