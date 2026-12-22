@@ -93,12 +93,12 @@ static int get_entry(uint8_t kind) NEXT_FASTCALL {
     if(!prompt("Mode: [T]elnet / [R]aw (T): ",number,sizeof(number),mode))return 0;
     edit.telnet=number[0]!='r'&&number[0]!='R';return 1;
 }
-static int dial(const Entry *e) NEXT_FASTCALL {
+static void dial(const Entry *e) NEXT_FASTCALL {
     status("Connecting via ESP...");
     if(esp_connect(e->host,e->port,e->telnet)){
-        ansi_reset();return 1;
+        ansi_reset();return;
     }
-    status("Connect failed. Check Wi-Fi, host, port, ESP.");pause_();return 0;
+    status("Connect failed. Check Wi-Fi, host, port, ESP.");wait_for_menu_key();
 }
 static void directory(void){
     unsigned i,k,n;
@@ -135,7 +135,7 @@ static void directory(void){
             }
             if(!prompt("Entry number: ",number,sizeof(number),mode))continue;
             n=parse_port(number);if(!n||n>count)continue;n--;
-            if(k=='c'){if(dial(&entries[n]))return;}
+            if(k=='c'){dial(&entries[n]);return;}
             else {
                 if(k=='e'){
                     edit=entries[n];title("EDIT ENTRY");
@@ -307,7 +307,12 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
         }
     }
     if(viewing)history_end();
-    if(atari&&!direct)bank_action(ANSI_FONT);
+    if(!direct){
+        if(atari)bank_action(CURSOR_OFF);
+        else ansi_cursor(0);
+        wait_for_menu_key();
+        if(atari)bank_action(ANSI_FONT);
+    }
 }
 void main(void){
     int k;hardware_init();video_init();ansi_reset();load_book();

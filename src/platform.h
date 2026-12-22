@@ -33,6 +33,8 @@ uint8_t reg_read(uint8_t reg) NEXT_FASTCALL;
 uint16_t ticks(void);
 void delay_frames(unsigned n);
 int key_poll(void);
+extern uint8_t waiting_for_menu_key;
+void wait_for_menu_key(void);
 int uart_get(void);
 void uart_pump(void);
 void uart_reset_rx(void);

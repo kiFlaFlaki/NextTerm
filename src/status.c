@@ -18,7 +18,7 @@ static uint32_t elapsed,wall;
 static uint8_t initialized,was_connected,clock_valid,was_viewing;
 void status_update(void){
     uint16_t now=ticks(),delta=now-last_frame;
-    uint8_t online=net_is_connected(),view=history_viewing();
+    uint8_t online=net_is_connected(),view=waiting_for_menu_key?2:history_viewing();
     const char *encoding=net_encoding();
     uint8_t refresh=view!=was_viewing||encoding!=last_encoding;
     uint8_t hz,changed,valid;
@@ -54,7 +54,8 @@ void status_update(void){
         if(!*site)site="(unknown)";
         char *p=format_time(format_text(status_text," | "),elapsed);
         p=format_text(format_text(p," | "),encoding);
-        if(view)format_text(p," HISTORY");
+        if(waiting_for_menu_key)format_text(p," | Press any key for main menu");
+        else if(view)format_text(p," HISTORY");
         len=strlen(status_text);prefix=online?9:7;
         room=71-len-prefix-1;
         if(online){site_len=strlen(site);if(site_len>room)site_len=room;}

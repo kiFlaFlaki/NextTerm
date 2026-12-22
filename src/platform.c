@@ -90,6 +90,15 @@ int key_poll(void) {
     }
     return 0;
 }
+uint8_t waiting_for_menu_key;
+void wait_for_menu_key(void) {
+    waiting_for_menu_key=1;
+    /* Ignore a held dial/disconnect key and consume the dismissal key's repeats. */
+    do { key_poll(); } while(previous_key);
+    while(!key_poll()) {}
+    do { key_poll(); } while(previous_key);
+    waiting_for_menu_key=0;
+}
 static void map_on(uint8_t p) __z88dk_fastcall __naked {
     p;
     __asm

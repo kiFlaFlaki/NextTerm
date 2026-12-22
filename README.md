@@ -11,7 +11,9 @@
 3. If the ESP is disconnected from Wi-Fi, select **W** (Configure Wi-Fi) and enter your SSID and password.
 4. Select **C** to connect directly or **P** to open the phonebook. Enter the hostname (e.g. `bbs.example.org`) or IP address, port and connection mode. Telnet is the default mode. Raw mode provides a direct TCP connection.
 
-Next core 3.1.5 or later is required for the dedicated keyboard keys. The ESP must have AT firmware and its UART configured for 115200 baud, 8N1. NextTerm uses UART 0 (ESP), AT commands and standard TCP mode. When the remote host disconnects, NextTerm shows OFFLINE and waits for you to reconnect manually. Wi-Fi credentials are sent to the ESP module. The phonebook stores connection details only.
+If a connection fails or a BBS session ends, NextTerm keeps the last screen visible and shows **OFFLINE**. Press any key to return to the main menu. NextTerm never reconnects automatically.
+
+Next core 3.1.5 or later is required for the dedicated keyboard keys. The ESP must have AT firmware and its UART configured for 115200 baud, 8N1. NextTerm uses UART 0 (ESP), AT commands and standard TCP mode. Wi-Fi credentials are sent to the ESP module. The phonebook stores connection details only.
 
 ## Keyboard
 
