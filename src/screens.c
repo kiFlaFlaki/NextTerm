@@ -31,6 +31,12 @@ static uint8_t header(const char *title){
     text_at((COLS-strlen(title))/2,bar,title);
     return bar;
 }
+static const char *const encodings[]={"Menu","ANSI","ATASCII","PETSCII"};
+void show_book_encoding(uint8_t choice) NEXT_FASTCALL {
+    uint8_t a=video_attr(0,0x1f9,0);
+    video_fill(AT(20,15),8,' ',a);
+    text_at(AT(20,15),a,encodings[choice]);
+}
 void draw_directory(uint8_t view,const Entry *entries,uint8_t count){
     static const char *const titles[]={
         "DIALING DIRECTORY","ADD ENTRY","EDIT ENTRY","DELETE ENTRY","CONNECT"
@@ -55,6 +61,9 @@ void draw_directory(uint8_t view,const Entry *entries,uint8_t count){
             text_at(AT(14,24),blue_hint,"Default 23");
             text_at(AT(17,4),cyan,"Mode");
             text_at(AT(17,24),blue_hint,"T  Telnet (default)    R  Raw");
+            text_at(AT(20,4),cyan,"Encoding");
+            text_at(AT(20,24),blue_hint,"1  ANSI    2  ATASCII    3  PETSCII    0  Menu");
+            show_book_encoding(view==BOOK_ADD?encoding_mode+1:ENTRY_ENCODING(entries));
         }
         text_at(AT(26,4),cyan,"ENTER  Confirm");
         text_at(AT(26,29),cyan,"BREAK  Cancel");
@@ -63,9 +72,10 @@ void draw_directory(uint8_t view,const Entry *entries,uint8_t count){
     }
     text_at(AT(2,4),cyan,"#");
     text_at(AT(2,7),cyan,"NAME");
-    text_at(AT(2,33),cyan,"HOST / IP");
-    text_at(AT(2,65),cyan,"PORT");
-    text_at(AT(2,71),cyan,"MODE");
+    text_at(AT(2,31),cyan,"HOST / IP");
+    text_at(AT(2,55),cyan,"PORT");
+    text_at(AT(2,61),cyan,"MODE");
+    text_at(AT(2,69),cyan,"ENCODING");
     for(i=0;i<count;i++){
         const Entry *entry=entries+i;
         unsigned p=AT(i+3,0);
@@ -74,11 +84,12 @@ void draw_directory(uint8_t view,const Entry *entries,uint8_t count){
         video_fill(p+2,76,' ',white);
         format_number(digits,i+1,0);
         text_at(p+(i<9?4:3),video_attr(0x03f,bg,0),digits);
-        field(p+7,white,entry->name,24);
-        field(p+33,blue,entry->host,29);
+        field(p+7,white,entry->name,22);
+        field(p+31,blue,entry->host,21);
         format_number(digits,entry->port,0);
-        text_at(p+69-strlen(digits),white,digits);
-        text_at(p+71,video_attr(entry->telnet?0x0f4:0x1f9,bg,0),entry->telnet?"Telnet":"Raw");
+        text_at(p+59-strlen(digits),white,digits);
+        text_at(p+61,video_attr(ENTRY_TELNET(entry)?0x0f4:0x1f9,bg,0),ENTRY_TELNET(entry)?"Telnet":"Raw");
+        text_at(p+69,white,encodings[ENTRY_ENCODING(entry)]);
     }
     if(!count){
         text_at(AT(12,30),cyan,"No saved connections");

@@ -10,7 +10,7 @@ Select an image to see it at full size.
 
 | Main menu | Dialing directory |
 |:---:|:---:|
-| [![NextTerm main menu with terminal settings and buffer controls](docs/screenshots/main-menu.png)](docs/screenshots/main-menu.png) | [![Phonebook with 24 sample entries and color-coded connection modes](docs/screenshots/directory.png)](docs/screenshots/directory.png) |
+| [![NextTerm main menu with terminal settings and buffer controls](docs/screenshots/main-menu.png)](docs/screenshots/main-menu.png) | [![Phonebook with sample entries, connection modes and saved encodings](docs/screenshots/directory.png)](docs/screenshots/directory.png) |
 | **Online menu** | **File transfer** |
 | [![Online session with local echo, encoding and buffer usage](docs/screenshots/online.png)](docs/screenshots/online.png) | [![XMODEM and ZMODEM download and upload options](docs/screenshots/transfers.png)](docs/screenshots/transfers.png) |
 
@@ -50,7 +50,7 @@ The online menu lets you toggle local echo, open the file transfer menu or disco
 
 ## Terminal encoding
 
-Press **T** in the main menu to cycle through ANSI/CP437, ATASCII and PETSCII. The encoding line shows the current selection. **EDIT → T** switches encoding during a connection and clears the live screen. The selection applies to subsequent calls until changed or NextTerm restarts. ANSI/CP437 is the startup default. Direct AT commands and local menus use the standard display.
+Press **T** in the main menu to cycle through ANSI/CP437, ATASCII and PETSCII. The encoding line shows the current selection. **EDIT → T** switches encoding during a connection and clears the live screen. Direct calls use the current selection. Dialing a phonebook entry with a saved encoding changes the current selection before connecting. Changing it during a session leaves the saved entry untouched. ANSI/CP437 is the startup default. Direct AT commands and local menus use the standard display.
 
 ## ATASCII
 
@@ -105,9 +105,22 @@ Entering ATE0, AT and AT+GMR, receiving valid ESP responses and returning to the
 
 ## Phonebook
 
-The dialing directory shows up to 24 entries on one screen. Each row lists the name, hostname or IP address, port and mode (green for Telnet, yellow for Raw). A trailing `~` marks a shortened host. Edit shows the full address. To connect, type the entry number (1–24) and press ENTER, or select **C** to open the number prompt. Use **A** to add an entry, **E** to edit it and **D** to delete it. To edit an entry, select its number. The current values are prefilled. Use DELETE to modify a field, ENTER to confirm it and BREAK to cancel editing.
+Press **P** to open the dialing directory. Type an entry number (1–24) and press **ENTER**, or press **C** for the number prompt. Both methods switch to the entry’s saved encoding before connecting. Telnet appears in green and Raw in yellow. A trailing `~` marks a shortened name or host. Edit shows the full values.
 
-Entries are stored in `NEXTTERM.DIR` in the current directory on the SD card. `NEXTTERM.BAK` retains the previous version. If saving fails, the original entry is restored.
+Use **A** to add an entry, **E** to edit it or **D** to delete it. In Edit, use **DELETE** to change a prefilled field. Press **ENTER** to confirm each field or **BREAK** to cancel.
+
+After Mode, choose **Encoding** with the arrow keys or a number, then press **ENTER** to save.
+
+| Key | Encoding |
+|---|---|
+| 1 | ANSI / CP437 (80×30) |
+| 2 | ATASCII (40×24) |
+| 3 | PETSCII (40×25) |
+| 0 | Menu — follow the current terminal setting |
+
+New entries default to the current encoding. Older phonebooks open with **Menu** for each entry. Edit an entry to assign a fixed encoding.
+
+NextTerm saves `NEXTTERM.DIR` in the current SD directory. The first save upgrades an older phonebook from NTD1 to NTD2. `NEXTTERM.BAK` holds the previous version and is replaced on each save. Older NextTerm releases cannot read NTD2.
 
 ## File transfers
 

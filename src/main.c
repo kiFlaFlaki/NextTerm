@@ -53,12 +53,12 @@ static int read_book(const char *file) NEXT_FASTCALL {
     uint8_t f=esx_f_open(file,ESX_MODE_READ|ESX_MODE_OPEN_EXIST),n,i;
     char magic[4];
     if(f==255)return 0;
-    if(esx_f_read(f,magic,4)!=4||memcmp(magic,"NTD1",4)||esx_f_read(f,&n,1)!=1||n>MAX_ENTRIES||
+    if(esx_f_read(f,magic,4)!=4||memcmp(magic,"NTD",3)||(magic[3]!='1'&&magic[3]!='2')||esx_f_read(f,&n,1)!=1||n>MAX_ENTRIES||
         esx_f_read(f,entries,n*sizeof(Entry))!=n*sizeof(Entry)){esx_f_close(f);return 0;}
     esx_f_close(f);
     for(i=0;i<n;i++){
         if(!memchr(entries[i].name,0,sizeof(entries[i].name))||!memchr(entries[i].host,0,sizeof(entries[i].host))||
-            !entries[i].name[0]||!entries[i].host[0]||!entries[i].port||entries[i].telnet>1)return 0;
+            !entries[i].name[0]||!entries[i].host[0]||!entries[i].port||entries[i].flags>(magic[3]=='1'?1:7))return 0;
     }
     count=n;return 1;
 }
@@ -67,7 +67,7 @@ static int save_book(void){
     uint8_t f,old;
     esx_f_unlink(TEMP);f=esx_f_open(TEMP,ESX_MODE_WRITE|ESX_MODE_OPEN_CREAT_NOEXIST);
     if(f==255)return 0;
-    if(esx_f_write(f,"NTD1",4)!=4||esx_f_write(f,&count,1)!=1||
+    if(esx_f_write(f,"NTD2",4)!=4||esx_f_write(f,&count,1)!=1||
         esx_f_write(f,entries,count*sizeof(Entry))!=count*sizeof(Entry)){
         esx_f_close(f);esx_f_unlink(TEMP);return 0;
     }
@@ -86,9 +86,25 @@ static int save_book(void){
 static unsigned parse_port(const char *s) NEXT_FASTCALL {
     unsigned long p=0;while(*s){if(*s<'0'||*s>'9')return 0;p=p*10+*s++-'0';if(p>65535)return 0;}return p;
 }
+static int choose_encoding(uint8_t choice) NEXT_FASTCALL {
+    int k;
+    uint8_t saved=reg_read(0x51);
+    for(;;){
+        reg_write(0x51,20);
+        show_book_encoding(choice);
+        reg_write(0x51,saved);
+        k=key_wait();
+        if(k==KEY_MENU||k==KEY_BREAK||k==27)return 0;
+        if(k==13){edit.flags|=choice<<1;return 1;}
+        if(k>='0'&&k<='3')choice=k-'0';
+        if(k==KEY_RIGHT||k==KEY_DOWN)choice=(choice+1)&3;
+        if(k==KEY_LEFT||k==KEY_UP)choice=(choice+3)&3;
+    }
+}
 static int get_entry(uint8_t kind) NEXT_FASTCALL {
     uint8_t mode=kind==ENTRY_EDIT?PROMPT_EDIT:PROMPT_PLAIN;
     uint8_t form=kind!=ENTRY_DIRECT;
+    uint8_t choice=mode?ENTRY_ENCODING(&edit):encoding_mode+1;
     if(!mode)memset(&edit,0,sizeof(edit));
     if(form&&(!prompt("\033[9;16H\033[1;37m",edit.name,sizeof(edit.name),mode)||!edit.name[0]))return 0;
     if(!prompt(form?"\033[12;16H":"Host / IP: ",edit.host,sizeof(edit.host),mode)||!edit.host[0])return 0;
@@ -96,13 +112,15 @@ static int get_entry(uint8_t kind) NEXT_FASTCALL {
     if(!prompt(form?"\033[15;16H":"Port (23): ",number,sizeof(number),mode))return 0;
     edit.port=*number?parse_port(number):23;
     if(!edit.port){status("Invalid port.");return 0;}
-    if(mode){number[0]=edit.telnet?'T':'R';number[1]=0;}
+    if(mode){number[0]=ENTRY_TELNET(&edit)?'T':'R';number[1]=0;}
     if(!prompt(form?"\033[18;16H":"Mode: [T]elnet / [R]aw (T): ",number,sizeof(number),mode))return 0;
-    edit.telnet=number[0]!='r'&&number[0]!='R';return 1;
+    edit.flags=number[0]!='r'&&number[0]!='R';
+    return !form||choose_encoding(choice);
 }
 static void dial(const Entry *e) NEXT_FASTCALL {
+    if(ENTRY_ENCODING(e))encoding_mode=ENTRY_ENCODING(e)-1;
     status("Connecting via ESP...");
-    if(esp_connect(e->host,e->port,e->telnet)){
+    if(esp_connect(e->host,e->port,ENTRY_TELNET(e))){
         ansi_reset();return;
     }
     status("Connect failed. Check Wi-Fi, host, port, ESP.");wait_for_menu_key();
