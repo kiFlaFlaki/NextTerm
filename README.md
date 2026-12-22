@@ -62,7 +62,7 @@ Scrollback and TXT export retain plain text with approximate symbols for graphic
 
 Press **T** twice from ANSI to select **PETSCII 40×25** before connecting. Select Commodore 64 or PETSCII on the BBS. Use Raw for a plain TCP port or Telnet for a Telnet port. NextTerm advertises C64 and 40×25 when the Telnet server requests the terminal type and dimensions.
 
-The display starts in uppercase/graphics mode with light blue lettering on C64 blue. It supports the 16 text colors, reverse video, suits, line drawing, blocks, shading, cursor controls, HOME, clear, insert, delete and BEL. The BBS can change the whole screen to mixed case with byte 14 and restore uppercase/graphics with byte 142. The glyphs are hand-drawn approximations. PETSCII blue ($1F) uses a lighter shade so text and reverse-video labels stay visible against the blue background.
+The display starts in uppercase/graphics mode with light blue lettering on black. It supports all 16 C64 text colors, including dark blue ($1F), plus reverse video, suits, line drawing, blocks, shading, cursor controls, HOME, clear, insert, delete and BEL. The BBS can change the whole screen to mixed case with byte 14 and restore uppercase/graphics with byte 142. The glyphs are hand-drawn approximations.
 
 | Next key | PETSCII output |
 |---|---|

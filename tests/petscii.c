@@ -14,8 +14,8 @@ static void intrinsic_ei(void){}
 uint8_t reg_read(uint8_t r){(void)r;return 0;}
 void reg_write(uint8_t r,uint8_t v){(void)r;(void)v;}
 static uint8_t bank_color(uint16_t fg,uint16_t bg){
-    assert(fg!=bg);
-    return fg==0x04c?4:2;
+    assert(fg==0||bg==0);
+    return fg?2:bg?4:0;
 }
 void video_cell(unsigned p,uint8_t c,uint8_t a){
     assert(p>=2*COLS&&p<27*COLS);
@@ -32,6 +32,11 @@ void video_fill(unsigned p,unsigned n,uint8_t c,uint8_t a){
 int main(void){
     unsigned i;
     pet_init();
+    assert(PET_PAPER==0&&pet_colors[6]==0x04c);
+    for(i=0;i<16;i++){
+        pet_receive(pet_controls[i]);
+        assert(at_normal==(i?2:0)&&at_inverse==(i?4:0));
+    }
     /* Blue reverse labels and ordinary blue text must both be visible. */
     pet_receive(31);pet_receive(18);pet_receive('2');pet_receive(146);pet_receive('I');
     assert(attr[PET_TOP]==(4|1)&&attr[PET_TOP+2]==(2|1));
