@@ -1,14 +1,14 @@
 #ifndef HISTORY_H
 #define HISTORY_H
-#include <stdint.h>
+#include "platform.h"
 #define HISTORY_CAPACITY 524288UL
 extern uint8_t history_base_page;
-void history_char(uint8_t c);
+void history_char(uint8_t c) NEXT_FASTCALL;
 void history_clear(void);
 uint32_t history_size(void);
 uint8_t history_viewing(void);
 void history_begin(void);
 void history_end(void);
-uint8_t history_key(int key);
-int history_save(const char *name);
+uint8_t history_key(int key) NEXT_FASTCALL;
+int history_save(const char *name) NEXT_FASTCALL;
 #endif

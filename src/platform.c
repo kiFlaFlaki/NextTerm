@@ -21,12 +21,6 @@ static uint8_t last_key, caps_lock;
 static int previous_key;
 static uint16_t repeat_at;
 
-void reg_write(uint8_t reg,uint8_t value) {
-    z80_outp(0x243b,reg); z80_outp(0x253b,value);
-}
-uint8_t reg_read(uint8_t reg) {
-    z80_outp(0x243b,reg); return z80_inp(0x253b);
-}
 uint16_t ticks(void) {
     volatile uint16_t *f=(volatile uint16_t *)0x5c78;
     return *f;
@@ -70,11 +64,11 @@ void terminal_bell(void) {
     ay_write(8,0x10); /* Hardware envelope controls amplitude. */
     ay_write(13,0);   /* One descending envelope, then silence. */
 }
-void uart_put(uint8_t c) {
+void uart_put(uint8_t c) NEXT_FASTCALL {
     while(z80_inp(0x133b)&2) uart_pump();
     z80_outp(0x133b,c);
 }
-void uart_text(const char *s) {
+void uart_text(const char *s) NEXT_FASTCALL {
     while(*s) uart_put(*s++);
 }
 /* The dedicated Next keys are read separately from the 8x5 matrix. */
@@ -192,14 +186,14 @@ void video_cursor(unsigned pos,uint8_t show) {
         cursor_pos=pos;cursor_visible=1;
     }
 }
-void video_page(uint8_t p) {
+void video_page(uint8_t p) NEXT_FASTCALL {
     video_cursor(0,0);
     page=viewing&&p==10?15:p;
     if(!viewing)reg_write(0x6e,p==14?0x80:0);
 }
 /* Bank 7's second 8K page is general RAM, not visible to tilemap hardware.
    Save the alternate page there while the menu uses bank 5. */
-void video_backup(uint8_t restore) {
+void video_backup(uint8_t restore) NEXT_FASTCALL {
     uint8_t mmu1=reg_read(0x51);
     video_cursor(0,0);
     map_on(10);reg_write(0x51,15);
@@ -208,7 +202,7 @@ void video_backup(uint8_t restore) {
     reg_write(0x51,mmu1);map_off();
     backup_active=!restore;uart_pump();
 }
-void video_blink(uint8_t on) {
+void video_blink(uint8_t on) NEXT_FASTCALL {
     uint8_t i;
     if(on==blink_on)return;
     blink_on=on;
@@ -292,7 +286,7 @@ static void video_line(uint8_t p,uint8_t row,const char *text,uint8_t a) {
 void video_view_line(uint8_t row,const char *text){
     video_line(10,row,text,video_attr(0x16d,0,0));
 }
-void video_status_line(const char *text){
+void video_status_line(const char *text) NEXT_FASTCALL{
     uint8_t a=video_attr(0,0x1ff,0);
     video_line(14,SCREEN_ROWS-1,text,a);
     video_line(10,SCREEN_ROWS-1,text,a);

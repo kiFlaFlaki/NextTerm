@@ -15,6 +15,7 @@
 #define CAN 24
 #define WAIT 600
 #define BAD 255
+#define UNKNOWN_SIZE 0xffffffffUL
 #ifdef __SDCC
 static __at (0x6900) uint8_t buf[1024];
 #else
@@ -32,10 +33,12 @@ static void cancel(void){uint8_t i;for(i=0;i<8;i++)net_put(CAN);for(i=0;i<8;i++)
 static uint8_t open_read(const char *n){return esx_f_open(n,ESX_MODE_READ|ESX_MODE_OPEN_EXIST);}
 static uint8_t open_write(const char *n){return esx_f_open(n,ESX_MODE_WRITE|ESX_MODE_OPEN_CREAT_NOEXIST);}
 static int read_byte(void){return net_wait(WAIT);}
-static void progress(uint32_t bytes){
+static void show_number(uint32_t bytes) NEXT_FASTCALL {
     char number[11];
-    format_number(number,bytes,0);
-    ansi_text("\rTransferred: ");ansi_text(number);ansi_text(" bytes\033[K");
+    format_number(number,bytes,0);ansi_text(number);
+}
+static void progress(uint32_t bytes) NEXT_FASTCALL {
+    ansi_text("\rTransferred: ");show_number(bytes);ansi_text(" bytes\033[K");
 }
 /* A BBS may have queued a message before starting the binary transfer. */
 static int x_header(unsigned frames){
@@ -47,10 +50,8 @@ static int x_header(unsigned frames){
     return -1;
 }
 static void x_error(const char *reason,unsigned got,unsigned expected){
-    char n[6];
     ansi_text("\r");ansi_text(reason);ansi_text(" ");
-    format_number(n,got,0);ansi_text(n);ansi_text("/");
-    format_number(n,expected,0);ansi_text(n);
+    show_number(got);ansi_feed('/');show_number(expected);
     if(uart_rx_error)ansi_text(" UART ERR");
     ansi_text("\033[K\r\n");
 }
@@ -257,8 +258,53 @@ static int safe_name(const char *s){
     while(*s){if(*s<32||*s=='/'||*s==92||*s==':'||*s=='*'||*s=='?'||*s=='"'||*s=='<'||*s=='>'||*s=='|')return 0;s++;if(++i>63)return 0;}
     return 1;
 }
+/* Metadata parsing is banked on the Next to leave room for the stack. */
+uint32_t batch_done,batch_total,batch_files,z_filesize;
+unsigned batch_completed;
+void z_metadata_decode(const uint8_t *p) NEXT_FASTCALL;
+#ifdef __SDCC
+#include <intrinsic.h>
+#endif
+static void z_metadata(unsigned n) NEXT_FASTCALL {
+    z_filesize=UNKNOWN_SIZE;
+    if(n>=zsize)return;
+    buf[zsize-1]=0;
+#ifdef __SDCC
+    uint8_t saved=reg_read(0x51);
+    intrinsic_di();reg_write(0x51,20);
+#endif
+    z_metadata_decode(buf+n);
+#ifdef __SDCC
+    reg_write(0x51,saved);intrinsic_ei();
+#endif
+}
+static void z_bar(uint32_t done,uint32_t total){
+    uint8_t i,filled=0;
+    ansi_feed('[');
+    if(total!=UNKNOWN_SIZE){
+        if(done>=total)filled=16;
+        else filled=done/((total>>4)+1);
+    }
+    for(i=0;i<16;i++)ansi_feed(i<filled?219:176);
+    ansi_text("] ");show_number(done);ansi_feed('/');
+    if(total==UNKNOWN_SIZE)ansi_feed('?');else show_number(total);
+    ansi_text(" B");
+}
+static void z_batch_line(uint32_t done) NEXT_FASTCALL {
+    ansi_text("Batch ");z_bar(done,batch_total);
+    ansi_text("  Files ");show_number(batch_completed);ansi_feed('/');
+    if(batch_files==UNKNOWN_SIZE)ansi_feed('?');else show_number(batch_files);
+    ansi_text("\033[K");
+}
+static void z_progress(uint32_t pos) NEXT_FASTCALL {
+    uint32_t done=batch_done+pos;
+    if(done<batch_done)done=UNKNOWN_SIZE;
+    ansi_text("\033[A\rFile  ");z_bar(pos,z_filesize);ansi_text("\033[K\r\n");
+    z_batch_line(done);
+}
 int zmodem_receive(void){
-    int type,mark,retries=0,completed=0;uint8_t fd=BAD;uint32_t pos=0,filesize=0xffffffffUL;char name[64];unsigned n;
+    int type,mark,retries=0;uint8_t fd=BAD;uint32_t pos=0;char name[64];unsigned n;uint16_t last_draw=0;
+    batch_done=batch_completed=0;batch_total=batch_files=UNKNOWN_SIZE;
     name[0]=0;net_binary();progress(0);zrinit();
     while(retries<12){
         type=zget_header();
@@ -275,36 +321,36 @@ int zmodem_receive(void){
             if(n>=zsize||n>=sizeof(name)){zheader(ZSKIP,0,0);break;}
             memcpy(name,buf,n+1);
             if(!safe_name(name)){zheader(ZSKIP,0,0);break;}
-            filesize=0xffffffffUL;
-            if(n+1<zsize&&buf[n+1]>='0'&&buf[n+1]<='9'){
-                filesize=0;n=strlen(name)+1;
-                while(n<zsize&&buf[n]>='0'&&buf[n]<='9')filesize=filesize*10+buf[n++]-'0';
-            }
+            z_metadata(n+1);
             fd=open_write(name);pos=0;
             if(fd==BAD){zheader(ZSKIP,0,0);break;}
-            progress(0);zheader(ZRPOS,pos,0);retries=0;break;
+            ansi_text("\rFile: ");ansi_text(name);ansi_text("\033[K\r\n\r\n");
+            z_progress(0);last_draw=ticks();zheader(ZRPOS,pos,0);retries=0;break;
         case ZDATA:
             if(fd==BAD||zpos!=pos){zheader(ZRPOS,pos,0);retries++;break;}
             do{
                 mark=zdata_read();
                 if(mark<0){if(mark==-2)goto fail;zheader(ZRPOS,pos,0);retries++;break;}
-                if(filesize!=0xffffffffUL&&pos+zsize>filesize)goto fail;
+                if(z_filesize!=UNKNOWN_SIZE&&pos+zsize>z_filesize)goto fail;
                 if(esx_f_write(fd,buf,zsize)!=zsize)goto fail;
-                pos+=zsize;progress(pos);retries=0;
+                pos+=zsize;retries=0;
                 if(mark==ZCRCW||mark==ZCRCQ)zheader(ZACK,pos,0);
+                if((uint16_t)(ticks()-last_draw)>=10){z_progress(pos);last_draw=ticks();}
             }while(mark==ZCRCG||mark==ZCRCQ);
             break;
         case ZEOF:
-            if(fd!=BAD&&zpos==pos&&(filesize==0xffffffffUL||filesize==pos)){
+            if(fd!=BAD&&zpos==pos&&(z_filesize==UNKNOWN_SIZE||z_filesize==pos)){
                 if(esx_f_close(fd)){fd=BAD;esx_f_unlink(name);goto fail;}
-                fd=BAD;name[0]=0;completed++;zrinit();
+                fd=BAD;name[0]=0;batch_completed++;z_filesize=pos;z_progress(pos);
+                if(pos>UNKNOWN_SIZE-batch_done)batch_done=UNKNOWN_SIZE;else batch_done+=pos;
+                ansi_text("\r\n");zrinit();
             }else if(fd!=BAD){zheader(ZRPOS,pos,0);retries++;}
             else zrinit();
             break;
         case ZFIN:
             if(fd!=BAD)goto fail;
             zheader(ZFIN,0,0);type=read_byte();if(type=='O')read_byte();
-            return completed!=0;
+            return batch_completed!=0;
         case ZCHALLENGE:zheader(ZACK,zpos,0);break;
         case ZFREECNT:zheader(ZACK,0,0);break;
         case ZCOMMAND:zheader(ZABORT,0,0);goto fail;

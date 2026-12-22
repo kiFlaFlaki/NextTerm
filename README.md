@@ -65,6 +65,8 @@ The transfer screen shows the current handshake attempt while waiting for the XM
 
 XMODEM requires you to enter the output filename manually. The final block may contain 0x1A padding because XMODEM does not communicate the original file length. ZMODEM communicates the filename and file size, supports CRC-16 and CRC-32 verification during downloads, and supports retrying from a requested position within the same transfer. Uploads use compatible CRC-16 framing.
 
+During a ZMODEM download, NextTerm displays the current filename, a live progress bar with received and total bytes, and a second bar showing cumulative batch progress and completed file count. If the sender omits the total batch size or file count, the corresponding total is shown as `?`.
+
 Existing files are protected from overwriting. Cancelled transfers remove incomplete files. ZMODEM downloads accept plain filenames and reject paths and remote commands.
 
 ## Text buffer and status bar
@@ -74,7 +76,9 @@ The **512 KiB (524,288-byte)** buffer automatically captures received text and v
 Options **H**, **S** and **X** are available from the main menu and the online EDIT menu.
 
 - **H** View text history. Reception continues in the background.
-- **S** Save the current contents to a `.TXT` file on the SD card. The `.txt` extension is added automatically when omitted. Existing files are protected from overwriting.
+- **S** Save the current contents to a `.TXT` file on the SD card. The `.txt` extension is added automatically when omitted. During a ZMODEM download, NextTerm displays the current filename, a live progress bar with received and total bytes, and a second bar showing cumulative batch progress and completed file count. If the sender omits the total batch size or file count, the corresponding total is shown as `?`.
+
+Existing files are protected from overwriting.
 - **X** Clear the buffer after confirmation. Capture resumes automatically with the next received text.
 
 **TRUE VIDEO / Page Up** and **INV VIDEO / Page Down** scroll by one page. In the history viewer, the up/down arrows scroll one line at a time. EDIT, ESC, BREAK or ENTER returns to the live screen.
@@ -107,7 +111,7 @@ make
 
 The output is `NextTerm.nex`. The main source code is in `src/`. NextTerm executes at address 0x8000, uses bank 5 for auxiliary data, bank 7 for the main display and the hardware tilemap palette. Glyphs are loaded from NEX bank 21 at startup.
 
-On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Bank 11 (with Layer 2 disabled) holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
+On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Banks 10 and 11 are used with Layer 2 disabled. Bank 10 contains the ZMODEM metadata parser and bank 11 holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
 
 ## Technical references
 
@@ -119,10 +123,10 @@ On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 K
 
 ## Testing
 
-- z88dk 2.4 successfully generates a NEX V1.1 file with entry address 0x8000 and three loaded 16 KiB banks, including the bitmap font.
+- z88dk 2.4 successfully generates a NEX V1.1 file with entry address 0x8000 and four loaded 16 KiB banks, including the bitmap font and the ZMODEM metadata parser.
 - JNEXT 1.5.19 tests verified the rendered NEX screen, punctuation, DELETE/Backspace, Wi-Fi join through the emulated ESP module, and adding, reading and deleting phonebook entries using emulated esxDOS. The EXTEND and CAPS SHIFT + 9 shortcuts were verified to produce ASCII 27.
 - The ANSI parser was tested for cursor movement, SGR colors, insertion and deletion, autowrap, scrolling regions and the alternate screen.
-- XMODEM, XMODEM-1K and ZMODEM were tested in both directions against lrzsz 0.12.20 through a host-side test interface. ZMODEM downloads were also verified with both CRC formats and multiple files.
+- XMODEM, XMODEM-1K and ZMODEM were tested in both directions against lrzsz 0.12.20 through a host-side test interface. ZMODEM downloads were also verified with both CRC formats and multiple files, including the cumulative byte count and completed file count. A two-file ZMODEM batch was also received through the emulated ZX Next UART. Both SD files matched byte for byte, and the final display showed both progress bars complete and `Files 2/2`.
 - XMODEM reception was additionally verified on the emulated Z80N through a simulated ESP UART connection, including queued BBS text, Telnet binary negotiation, a CRC error and retransmission, duplicate blocks, both block sizes, the progress counter and byte-exact SD file output. Both Telnet-escaped and unescaped binary senders completed byte-exact downloads. The host tests also cover the checksum fallback.
 
 Physical ZX Spectrum Next testing of live TCP connections, the keyboard and file transfers remains pending, as behavior can depend on the installed ESP firmware.

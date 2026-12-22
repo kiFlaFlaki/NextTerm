@@ -4,6 +4,23 @@
 SECTION code_user
 PUBLIC _uart_get, _uart_pump, _uart_reset_rx, _video_repeat_pair
 
+PUBLIC _reg_read, _reg_write_packed
+
+; Fastcall register access. H is the register and L is the value for writes.
+_reg_write_packed:
+    ld bc,$243b
+    out (c),h
+    inc b
+    out (c),l
+    ret
+
+_reg_read:
+    ld bc,$243b
+    out (c),l
+    inc b
+    in l,(c)
+    ret
+
 _uart_reset_rx:
     ld hl,$2000
     ld (rx_head),hl

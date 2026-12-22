@@ -36,7 +36,7 @@ static void put(uint8_t c){
 static void newline(void){
     put(13);put(10);col=0;pending_cr=0;
 }
-void history_char(uint8_t c){
+void history_char(uint8_t c) NEXT_FASTCALL{
     if(c>=32&&c!=127){
         if(col==COLS||(pending_cr&&col))newline();
         pending_cr=0;put(c);col++;return;
@@ -104,7 +104,7 @@ void history_begin(void){
     flush();video_view_begin();browsing=1;cache_valid=0;view_pos=last_page();draw();
 }
 void history_end(void){browsing=0;video_view_end();}
-uint8_t history_key(int k){
+uint8_t history_key(int k) NEXT_FASTCALL{
     uint8_t n;
     uint32_t limit;
     if(k==KEY_MENU||k==KEY_BREAK||k==27||k==13)return 0;
@@ -120,7 +120,7 @@ uint8_t history_key(int k){
     }
     draw();return 1;
 }
-int history_save(const char *name){
+int history_save(const char *name) NEXT_FASTCALL{
     uint8_t f=esx_f_open(name,ESX_MODE_WRITE|ESX_MODE_OPEN_CREAT_NOEXIST);
     uint32_t p=oldest(),left=used;
     uint16_t n,room;

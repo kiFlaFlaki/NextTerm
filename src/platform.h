@@ -23,8 +23,13 @@
 #define KEY_PAGE_DOWN 266
 void hardware_init(void);
 void terminal_bell(void);
+#ifdef __SDCC
+void reg_write_packed(uint16_t pair) NEXT_FASTCALL;
+#define reg_write(reg,value) reg_write_packed(((uint16_t)(reg)<<8)|(uint8_t)(value))
+#else
 void reg_write(uint8_t reg,uint8_t value);
-uint8_t reg_read(uint8_t reg);
+#endif
+uint8_t reg_read(uint8_t reg) NEXT_FASTCALL;
 uint16_t ticks(void);
 void delay_frames(unsigned n);
 int key_poll(void);
@@ -32,17 +37,17 @@ int uart_get(void);
 void uart_pump(void);
 void uart_reset_rx(void);
 extern volatile uint8_t uart_rx_error;
-void uart_put(uint8_t value);
-void uart_text(const char *s);
+void uart_put(uint8_t value) NEXT_FASTCALL;
+void uart_text(const char *s) NEXT_FASTCALL;
 void video_init(void);
-void video_page(uint8_t page);
+void video_page(uint8_t page) NEXT_FASTCALL;
 void video_view_begin(void);
 void video_view_end(void);
 void video_view_line(uint8_t row,const char *text);
-void video_status_line(const char *text);
+void video_status_line(const char *text) NEXT_FASTCALL;
 void status_update(void);
-void video_backup(uint8_t restore);
-void video_blink(uint8_t on);
+void video_backup(uint8_t restore) NEXT_FASTCALL;
+void video_blink(uint8_t on) NEXT_FASTCALL;
 void video_fill(unsigned pos,unsigned count,uint8_t ch,uint8_t attr);
 void video_move(unsigned dst,unsigned src,unsigned count);
 void video_cell(unsigned pos,uint8_t ch,uint8_t attr);
