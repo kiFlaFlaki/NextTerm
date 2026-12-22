@@ -132,10 +132,11 @@ void video_init(void) {
     bank_action(ANSI_FONT);
     color_count=0; page=14;
     video_fill(0,COLS*SCREEN_ROWS,' ',video_attr(0x1ff,0,0));
-    /* A blank separator row with the underlined space's single white bottom pixel. */
-    video_fill(COLS*ROWS,COLS,' ',1);
+    /* The underline extends the status background one pixel into the blank row. */
+    j=video_attr(BAR_PAPER,0,1);
+    video_fill(COLS*ROWS,COLS,' ',j);
     video_page(10);video_fill(0,COLS*SCREEN_ROWS,' ',0);
-    video_fill(COLS*ROWS,COLS,' ',1);video_page(14);
+    video_fill(COLS*ROWS,COLS,' ',j);video_page(14);
     reg_write(0x6b,0xcb);
 }
 void video_cursor(unsigned pos,uint8_t show) {

@@ -133,7 +133,7 @@ The bottom status bar displays CONNECTED or OFFLINE, the connected hostname (inc
 
 ## ANSI display
 
-The hardware tilemap is 80 × 32 characters, with 30 terminal rows, a permanent blank separator row with a thin white line, and the bottom status bar. Supported ANSI/VT100 features include:
+The hardware tilemap is 80 × 32 characters, with 30 terminal rows, a permanent blank separator row, and the bottom status bar. The bar's blue background extends one pixel into the separator row above the text. Supported ANSI/VT100 features include:
 
 - Standard and bright colors, plus 256-color and RGB SGR sequences mapped to the Next's 9-bit palette.
 - Bold, dim, underline, blink, reverse video and hidden text.

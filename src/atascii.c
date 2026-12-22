@@ -118,7 +118,7 @@ static void clear_field(void){
 }
 
 /* MMU2 temporarily exposes bank 5's glyphs. Leave the underlined space
-   intact for the white separator. A space uses the ordinary blank tile. */
+   intact for the status bar's top edge. A space uses the ordinary blank tile. */
 #include "petscii_font.h"
 static void font_setup(uint8_t wide_mode){
     uint8_t saved=reg_read(0x52),row,bits;
