@@ -218,9 +218,6 @@ uint8_t encoding_mode;
 static void next_encoding(void){
     if(++encoding_mode>PETSCII_MODE)encoding_mode=ANSI_MODE;
 }
-static void encoding_menu(void){
-    print(encoding_mode==PETSCII_MODE?"[T] Encoding: PETSCII 40x25\r\n":encoding_mode?"[T] Encoding: ATASCII 40x24\r\n":"[T] Encoding: ANSI / CP437\r\n");
-}
 static void set_encoding(void){
     ansi_reset();
     if(encoding_mode==ATASCII_MODE){
@@ -235,22 +232,23 @@ static uint8_t session_menu(uint8_t direct) NEXT_FASTCALL {
     uint8_t *echo=direct?&direct_echo:&local_echo;
     int k;
     for(;;){
-        title(direct?"DIRECT AT":"ONLINE");
-        print("[R] Return to terminal\r\n[F] File transfer\r\n[E] Toggle local echo\r\n[H] View text buffer\r\n[S] Save text buffer\r\n[X] Clear text buffer\r\n");
-        if(!direct)encoding_menu();
-        print(direct?"[Q] Exit to main menu\r\n":"[D] Disconnect\r\n");
-        print("\r\nLocal echo: ");print(*echo?"ON":"OFF");nl();
-        if(uart_rx_error)print("UART RX: FIFO full / error.\r\n");
+        uint8_t saved=reg_read(0x51);
+        ansi_reset();
+        reg_write(0x51,20);
+        draw_session(direct,*echo);
+        reg_write(0x51,saved);
         k=key_wait();
-        if(!direct&&(k=='t'||k=='T'))return 3;
-        if(k=='r'||k=='R'||k==KEY_MENU||k==KEY_BREAK)return 0;
-        if(k=='h'||k=='H')return 2;
-        if(k=='s'||k=='S')save_text();
-        if(k=='x'||k=='X')clear_text();
-        if(k=='f'||k=='F')transfer_menu();
-        if(k=='e'||k=='E')*echo^=1;
-        if(direct&&(k=='q'||k=='Q'))return 1;
-        if(!direct&&(k=='d'||k=='D')){
+        if(k>='A'&&k<='Z')k|=32;
+        if(!direct&&k=='t')return 3;
+        if(k=='r'||k==KEY_MENU||k==KEY_BREAK)return 0;
+        if(k=='h')return 2;
+        if(k=='s'||k=='x'||k=='d')print("\033[17;1H\033[J\033[18;5H");
+        if(k=='s')save_text();
+        if(k=='x')clear_text();
+        if(k=='f')transfer_menu();
+        if(k=='e')*echo^=1;
+        if(direct&&k=='q')return 1;
+        if(!direct&&k=='d'){
             status("Disconnecting...");esp_disconnect();return 1;
         }
     }
