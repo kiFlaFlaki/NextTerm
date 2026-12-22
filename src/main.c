@@ -276,12 +276,11 @@ void main(void){
     int k;hardware_init();video_init();ansi_reset();load_book();
     for(;;){
         title("ZX SPECTRUM NEXT | ESP TERMINAL");
-        print("\r\n\033[1m80 x 30   ANSI / CP437   XMODEM / ZMODEM\033[0m\r\n\r\n"
-              "[W] Configure Wi-Fi\r\n"
-              "[C] Connect to host\r\n"
+        print("\r\n[C] Connect to host\r\n"
               "[P] Dialing directory\r\n"
               "[A] Direct ESP / AT terminal\r\n"
               "[H] View text buffer\r\n[S] Save text buffer\r\n[X] Clear text buffer\r\n\r\n"
+              "[W] Configure Wi-Fi\r\n\r\n"
               "EDIT    Online menu\r\n"
               "TRUE / INV VIDEO   Scroll buffer\r\n"
               "DELETE  Backspace\r\n"
