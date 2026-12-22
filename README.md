@@ -39,7 +39,7 @@ The online menu lets you toggle local echo, open the file transfer menu or disco
 
 Press **T** in the main menu before dialing an Atari BBS. The encoding line shows the current selection. **EDIT → T** switches encoding during a connection and clears the live screen. The selection applies to subsequent calls until changed or NextTerm restarts. ANSI/CP437 is the startup default. Direct AT commands and local menus use the standard display.
 
-ATASCII uses 40 × 24 double-width cells with light cyan text on a dark teal background and black borders above and below. The colors approximate Atari Graphics 0 ($94 background and $9A text) using the [Atari800 PAL palette](https://github.com/atari800/atari800/blob/master/src/colours_pal.c) rounded to the Next’s RGB333 palette. It supports the Atari graphics set, inverse video, escaped control glyphs, cursor movement, tab stops, screen clearing, line and character editing, and the buzzer. Select ATASCII on the BBS as well. Choose Raw for a plain TCP server or Telnet for a Telnet server.
+ATASCII uses 40 × 24 double-width cells with light cyan text on a blue-green background and black borders above and below. The colors match a PAL Atari reference screen as closely as the Next’s RGB333 palette allows. Inverse video swaps the two colors. It supports the Atari graphics set, inverse video, escaped control glyphs, cursor movement, tab stops, screen clearing, line and character editing, and the buzzer. Select ATASCII on the BBS as well. Choose Raw for a plain TCP server or Telnet for a Telnet server.
 
 | Key | ATASCII output |
 |---|---|

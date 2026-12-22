@@ -209,8 +209,8 @@ static void encoding_menu(void){
 static void set_encoding(void){
     ansi_reset();
     if(atari){
-        /* Atari800 standard PAL Graphics 0 ($94/$9A), rounded to RGB333. */
-        const uint16_t paper=0x012,ink=0x0a5;
+        /* PAL reference screen: RGB (3,88,106) and (78,176,192), rounded to RGB333. */
+        const uint16_t paper=0x013,ink=0x0ad;
         at_normal=video_attr(ink,paper,0);
         at_inverse=video_attr(paper,ink,0);
     }
