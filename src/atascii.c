@@ -87,7 +87,15 @@ static const uint8_t graphics[][8]={
 };
 static const uint8_t wide[]={0,3,12,15,48,51,60,63,192,195,204,207,240,243,252,255};
 static uint8_t x,y,quoted,cursor,tabs[40];
-uint8_t at_inverse;
+uint8_t at_normal,at_inverse;
+enum {
+    FIELD_TOP=((ROWS-24)/2)*COLS,
+    FIELD_LAST=FIELD_TOP+23*COLS
+};
+static void clear_field(void){
+    x=y=0;
+    video_fill(FIELD_TOP,24*COLS,' ',at_normal);
+}
 
 /* MMU2 temporarily exposes bank 5's glyphs. Leave the underlined space
    intact for the white separator. A space uses the ordinary blank tile. */
@@ -117,14 +125,14 @@ static void font_setup(uint8_t atari){
     }
 }
 
-static unsigned position(void){return y*80+x*2;}
+static unsigned position(void){return FIELD_TOP+y*COLS+x*2;}
 static void show_cursor(uint8_t on){
     uint8_t saved,mask;
     uint8_t *attr;
     if(cursor==on)return;
     saved=reg_read(0x52);
     attr=(uint8_t*)0x4001+position()*2;
-    mask=at_inverse; /* normal palette pair is zero */
+    mask=at_inverse^at_normal;
     intrinsic_di();reg_write(0x52,14);
     attr[0]^=mask;attr[2]^=mask;
     reg_write(0x52,saved);intrinsic_ei();
@@ -134,8 +142,8 @@ static void advance_line(void){
     x=0;
     if(y<23)y++;
     else{
-        video_move(0,80,23*80);
-        video_fill(23*80,80,' ',0);
+        video_move(FIELD_TOP,FIELD_TOP+COLS,23*COLS);
+        video_fill(FIELD_LAST,80,' ',at_normal);
     }
 }
 /* Closest CP437 symbols for the text-only history and TXT export. */
@@ -145,7 +153,7 @@ static const uint8_t text_symbols[]={
 };
 static void receive(uint8_t c){
     unsigned p=position(),remaining=78-2*x;
-    uint8_t code=c&127,a=c&128?at_inverse:0;
+    uint8_t code=c&127,a=c&128?at_inverse:at_normal;
     show_cursor(0);
     if(c==155){quoted=0;advance_line();history_char(10);return;}
     if(!quoted)switch(c){
@@ -154,20 +162,20 @@ static void receive(uint8_t c){
     case 29:y=y==23?0:y+1;return;
     case 30:x=x?x-1:39;return;
     case 31:x=x==39?0:x+1;return;
-    case 125:x=y=0;video_fill(0,24*80,' ',0);history_char(12);return;
+    case 125:clear_field();history_char(12);return;
     case 126:
         if(x)x--;else if(y){y--;x=39;}else return;
-        video_fill(position(),2,' ',0);history_char(8);return;
+        video_fill(position(),2,' ',at_normal);history_char(8);return;
     case 127:
         do{if(++x==40){advance_line();break;}}while(!tabs[x]);
         history_char(9);return;
     case 156:case 157:
         x=0;p=position();
         if(y<23){
-            if(c==156)video_move(p,p+80,23*80-p);
-            else video_move(p+80,p,23*80-p);
+            if(c==156)video_move(p,p+80,FIELD_LAST-p);
+            else video_move(p+80,p,FIELD_LAST-p);
         }
-        video_fill(c==156?23*80:p,80,' ',0);return;
+        video_fill(c==156?FIELD_LAST:p,80,' ',at_normal);return;
     case 158:case 159:tabs[x]=c==159;return;
     case 253:terminal_bell();return;
     case 254:case 255:
@@ -175,7 +183,7 @@ static void receive(uint8_t c){
             if(c==254)video_move(p,p+2,remaining);
             else video_move(p+2,p,remaining);
         }
-        video_fill(c==254?p+remaining:p,2,' ',0);return;
+        video_fill(c==254?p+remaining:p,2,' ',at_normal);return;
     }
     quoted=0;
     if(code==32)video_fill(p,2,32,a);
@@ -202,6 +210,7 @@ int bank_dispatch(int action) NEXT_FASTCALL {
         x=y=quoted=cursor=0;
         for(i=0;i<40;i++)tabs[i]=(i%8)==0;
         font_setup(action==ATARI_FONT);
+        if(atari_keys)clear_field();
     }else if(action==SUSPEND_KEYS)atari_keys=0;
     else if(action==RESUME_KEYS)atari_keys=1;
     else if(action==CURSOR_ON||action==CURSOR_OFF)show_cursor(action==CURSOR_ON);

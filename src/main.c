@@ -208,7 +208,12 @@ static void encoding_menu(void){
 }
 static void set_encoding(void){
     ansi_reset();
-    if(atari)at_inverse=video_attr(0,0x1ff,0);
+    if(atari){
+        /* Graphics 0 blue and light text approximated in Next RGB333. */
+        const uint16_t paper=0x055,ink=0x177;
+        at_normal=video_attr(ink,paper,0);
+        at_inverse=video_attr(paper,ink,0);
+    }
     bank_action(atari?ATARI_FONT:ANSI_FONT);
 }
 static uint8_t session_menu(uint8_t direct) NEXT_FASTCALL {
