@@ -80,9 +80,10 @@ void draw_main_menu(void){
     rule(AT(17,3),74,cyan," KEYBOARD SHORTCUTS ");
     for(i=0;i<7;i++){
         unsigned pos=AT(19+i,3);
-        a=bank_color(0x1ff,i&1?0x00a:0x001);
+        uint16_t bg=i&1?0x001:0x00a;
+        a=bank_color(0x1ff,bg);
         video_fill(pos,74,' ',a);
-        label(pos+4,bank_color(0x0ef,i&1?0x00a:0x001),keys[i]);
+        label(pos+4,bank_color(0x0ef,bg),keys[i]);
         label(pos+38,a,actions[i]);
     }
     video_fill(AT(26,3),74,196,cyan);
