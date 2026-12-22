@@ -225,24 +225,29 @@ static uint8_t session_menu(uint8_t direct){
 }
 static void terminal(uint8_t direct){
     uint8_t *echo=direct?&direct_echo:&local_echo;
-    int c,k;uint8_t zstate=0,viewing=0;static const uint8_t zstart[]={42,42,24,66,48,48};
+    int c,k;uint8_t zstate=0,viewing=0;
+    static const uint8_t zstart[]={24,'B','0','0'};
     uint16_t last_cursor=0,last_z=0;uint8_t cursor=1;
     while(direct||connected||net_pending()){
         uint8_t budget=128;
         while(budget--&&(c=net_get())>=0){
-            if(c==zstart[zstate]){
-                last_z=ticks();zstate++;
-                if(zstate==sizeof(zstart)){
+            if(zstate&&c==zstart[zstate-1]){
+                last_z=ticks();
+                if(++zstate>sizeof(zstart)){
                     zstate=0;ansi_cursor(0);
                     status("ZMODEM download...");
                     status(zmodem_receive()?"Transfer complete.":"Transfer failed / cancelled.");
                 }
             }else{
-                unsigned i;for(i=0;i<zstate;i++)ansi_receive(zstart[i]);zstate=0;
-                if(c=='*'){zstate=1;last_z=ticks();}else ansi_receive(c);
+                unsigned i;for(i=1;i<zstate;i++)ansi_receive(zstart[i-1]);zstate=0;
+                /* Display ordinary ZPAD characters immediately, and recognize
+                   the initiation after one or more pads (with or without parity). */
+                if((c&127)=='*'){zstate=1;last_z=ticks();}
+                ansi_receive(c);
             }
         }
-        if(zstate&&(uint16_t)(ticks()-last_z)>10){unsigned i;for(i=0;i<zstate;i++)ansi_receive(zstart[i]);zstate=0;}
+        /* A TCP packet boundary can split the initiation over several frames. */
+        if(zstate&&(uint16_t)(ticks()-last_z)>100){unsigned i;for(i=1;i<zstate;i++)ansi_receive(zstart[i-1]);zstate=0;}
         if(!direct&&!connected){if(net_pending())continue;break;}
         k=key_poll();
         if(viewing){

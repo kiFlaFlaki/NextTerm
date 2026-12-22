@@ -57,7 +57,7 @@ Prepare the corresponding transfer on the remote BBS first. Press EDIT and selec
 - **1** XMODEM download. Supports 128-byte and 1024-byte blocks, CRC-16 and checksum.
 - **2** XMODEM upload (128-byte blocks).
 - **3** XMODEM-1K upload (1024-byte blocks with CRC).
-- **4** ZMODEM download, including multiple files. A standard ZMODEM initiation sequence also triggers a download automatically from the terminal.
+- **4** ZMODEM download, including multiple files. A ZMODEM initiation sequence also triggers a download automatically from the terminal, including sequences split across TCP packets.
 - **5** ZMODEM upload. Enter the filename on the SD card.
 - **6** XMODEM download + ENTER. Use this when the BBS is waiting for ENTER to start its sender, such as the Outsoftware XMODEM 1K/CRC start screen. NextTerm sends ENTER after opening the destination file, then starts the XMODEM handshake. If the BBS sender is already running, select **1**.
 
