@@ -5,6 +5,7 @@
 #include <arch/zxn/esxdos.h>
 #include <string.h>
 #include "format.h"
+#include "history.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -24,8 +25,11 @@
 #define UNKNOWN_SIZE 0xffffffffUL
 #ifdef __SDCC
 static __at (0x6900) uint8_t buf[1024];
+/* history_recent() invalidates the history read cache. */
+static __at (0x5600) char zname[256];
 #else
 static uint8_t buf[1024];
+static char zname[256];
 #endif
 static uint16_t crc16(uint16_t crc,uint8_t c){
     uint8_t i;crc^=(uint16_t)c<<8;
@@ -261,7 +265,7 @@ static int zdata_read(void){
 static void zrinit(void){zheader(ZRINIT,0x21000400UL,0);}
 static int safe_name(const char *s) NEXT_FASTCALL {
     unsigned i=0;if(!*s||*s=='.')return 0;
-    while(*s){if(*s<32||*s=='/'||*s==92||*s==':'||*s=='*'||*s=='?'||*s=='"'||*s=='<'||*s=='>'||*s=='|')return 0;s++;if(++i>63)return 0;}
+    while(*s){if((uint8_t)*s<32||*s=='/'||*s==92||*s==':'||*s=='*'||*s=='?'||*s=='"'||*s=='<'||*s=='>'||*s=='|')return 0;s++;if(++i>255)return 0;}
     return 1;
 }
 /* Keep existing SD files intact. Retry a collision under a numbered name. */
@@ -269,7 +273,7 @@ static uint8_t z_open_unique(char *name) NEXT_FASTCALL {
     uint8_t fd=open_write(name),n;
     if(fd!=BAD||errno!=FILE_EXISTS)return fd;
     n=strlen(name);
-    if(n>60)memmove(name+3,name+n-60,61);
+    if(n>252)memmove(name+3,name+n-252,253);
     else memmove(name+3,name,n+1);
     name[0]='0';name[1]='1';name[2]='-';
     do{
@@ -283,50 +287,40 @@ static uint8_t z_open_unique(char *name) NEXT_FASTCALL {
 uint32_t batch_done,batch_total,batch_files,z_filesize;
 unsigned batch_completed;
 void z_metadata_decode(const uint8_t *p) NEXT_FASTCALL;
+void z_batch_hints(const uint8_t *p) NEXT_FASTCALL;
 #ifdef __SDCC
 #include <intrinsic.h>
 #endif
 static void z_metadata(unsigned n) NEXT_FASTCALL {
     z_filesize=UNKNOWN_SIZE;
-    if(n>=zsize)return;
-    buf[zsize-1]=0;
+    if(n){if(n>=zsize)return;buf[zsize-1]=0;}
 #ifdef __SDCC
     uint8_t saved=reg_read(0x51);
     intrinsic_di();reg_write(0x51,20);
 #endif
-    z_metadata_decode(buf+n);
+    if(n)z_metadata_decode(buf+n);else z_batch_hints(buf);
 #ifdef __SDCC
     reg_write(0x51,saved);intrinsic_ei();
 #endif
 }
-static void z_bar(uint32_t done,uint32_t total){
-    uint8_t i,filled=0;
-    ansi_feed('[');
-    if(total!=UNKNOWN_SIZE){
-        if(done>=total)filled=16;
-        else filled=done/((total>>4)+1);
-    }
-    for(i=0;i<16;i++)ansi_feed(i<filled?219:176);
-    ansi_text("] ");show_number(done);ansi_feed('/');
-    if(total==UNKNOWN_SIZE)ansi_feed('?');else show_number(total);
-    ansi_text(" B");
-}
-static void z_batch_line(uint32_t done) NEXT_FASTCALL {
-    ansi_text("Batch ");z_bar(done,batch_total);
-    ansi_text("  Files ");show_number(batch_completed);ansi_feed('/');
-    if(batch_files==UNKNOWN_SIZE)ansi_feed('?');else show_number(batch_files);
-    ansi_text("\033[K");
-}
+void z_render_progress(char *out,uint32_t pos);
 static void z_progress(uint32_t pos) NEXT_FASTCALL {
-    uint32_t done=batch_done+pos;
-    if(done<batch_done)done=UNKNOWN_SIZE;
-    ansi_text("\033[A\rFile  ");z_bar(pos,z_filesize);ansi_text("\033[K\r\n");
-    z_batch_line(done);
+#ifdef __SDCC
+    uint8_t saved=reg_read(0x51);
+    intrinsic_di();reg_write(0x51,20);
+#endif
+    z_render_progress((char*)buf,pos);
+#ifdef __SDCC
+    reg_write(0x51,saved);intrinsic_ei();
+#endif
+    ansi_text((char*)buf);
 }
 int zmodem_receive(void){
-    int type,mark,retries=0;uint8_t fd=BAD;uint32_t pos=0;char name[64];unsigned n;uint16_t last_draw=0;
+    int type,mark,retries=0;uint8_t fd=BAD;uint32_t pos=0;unsigned n;uint16_t last_draw=0;uint8_t skipped=0;
+    char *name=zname;
     batch_done=batch_completed=0;batch_total=batch_files=UNKNOWN_SIZE;
-    name[0]=0;net_binary();progress(0);zrinit();
+    name[0]=0;net_binary();zrinit();net_flush();
+    history_recent(buf);z_metadata(0);progress(0);
     while(retries<12){
         type=zget_header();
         if(type==-2||type==ZCAN||type==ZABORT)break;
@@ -339,11 +333,11 @@ int zmodem_receive(void){
             if(mark<0){zheader(ZNAK,0,0);retries++;break;}
             if(fd!=BAD){zheader(ZRPOS,pos,0);break;}
             n=0;while(n<zsize&&buf[n])n++;
-            if(n>=zsize||n>=sizeof(name)){zheader(ZSKIP,0,0);break;}
+            if(n>=zsize||n>=sizeof(zname)){skipped=1;zheader(ZSKIP,0,0);ansi_text("Invalid filename.\r\n");break;}
             memcpy(name,buf,n+1);
-            if(!safe_name(name)){zheader(ZSKIP,0,0);break;}
+            if(!safe_name(name)){skipped=1;zheader(ZSKIP,0,0);ansi_text("Invalid filename.\r\n");break;}
             fd=z_open_unique(name);pos=0;
-            if(fd==BAD){zheader(ZSKIP,0,0);net_flush();ansi_text("Cannot create file.\r\n");break;}
+            if(fd==BAD){skipped=1;zheader(ZSKIP,0,0);net_flush();ansi_text("Cannot create file.\r\n");break;}
             zheader(ZRPOS,pos,0);net_flush();
             z_metadata(n+1);
             ansi_text("\rFile: ");ansi_text(name);ansi_text("\033[K\r\n\r\n");
@@ -372,7 +366,7 @@ int zmodem_receive(void){
         case ZFIN:
             if(fd!=BAD)goto fail;
             zheader(ZFIN,0,0);type=read_byte();if(type=='O')read_byte();
-            return batch_completed!=0;
+            return batch_completed!=0&&!skipped&&(batch_files==UNKNOWN_SIZE||batch_completed>=batch_files);
         case ZCHALLENGE:zheader(ZACK,zpos,0);break;
         case ZFREECNT:zheader(ZACK,0,0);break;
         case ZCOMMAND:zheader(ZABORT,0,0);goto fail;

@@ -71,6 +71,15 @@ static uint8_t get(uint32_t p){
     }
     return cache[(uint8_t)p];
 }
+/* Copy the end of the received text into a caller's transfer buffer.
+   The read cache is available as filename scratch until reception resumes. */
+void history_recent(uint8_t *dst) NEXT_FASTCALL {
+    unsigned n=used<1023?(unsigned)used:1023;
+    uint32_t p=end-n;
+    flush();
+    while(n--)*dst++=get(p++);
+    *dst=0;cache_valid=0;
+}
 static uint32_t previous(uint32_t p){
     uint32_t first=oldest();
     if(p!=first)p--;
