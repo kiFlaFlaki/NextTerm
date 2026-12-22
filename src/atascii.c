@@ -228,6 +228,7 @@ int bank_dispatch(int action) NEXT_FASTCALL {
     static const uint8_t arrows[]={28,29,30,31};
     uint8_t i;
     if(action==READ_KEY)return raw_key();
+    if(action==MAIN_MENU){draw_main_menu();return 0;}
     if(action==BELL){play_bell();return 0;}
     if(action>=ANSI_FONT&&action<=PET_FONT){
         wide_keys=action!=ANSI_FONT;pet=action==PET_FONT;lower=0;

@@ -29,11 +29,7 @@ static void nl(void){print("\r\n");}
 static void title(const char *s) NEXT_FASTCALL {
     unsigned i;
     ansi_reset();
-    if(s){
-        print("\033[1;36mNEXTTERM\033[0m  ");print(s);
-    }else{
-        print("\033[1;36mNextTerm v1.00\033[0m\033[1;71HkiFla 2026");
-    }
+    print("\033[1;36mNEXTTERM\033[0m  ");print(s);
     nl();print("\033[36m");
     for(i=0;i<COLS;i++)ansi_feed('-');
     print("\033[0m");nl();
@@ -331,19 +327,8 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
 void main(void){
     int k;hardware_init();video_init();ansi_reset();load_book();
     for(;;){
-        title(NULL);
-        print("\r\n[C] Connect to host\r\n"
-              "[P] Dialing directory\r\n"
-              "[A] Direct ESP / AT terminal\r\n");
-        encoding_menu();
-        print("[H] View text buffer\r\n[S] Save text buffer\r\n[X] Clear text buffer\r\n\r\n"
-              "[W] Configure Wi-Fi\r\n\r\n"
-              "EDIT    Online menu\r\n"
-              "TRUE / INV VIDEO   Scroll buffer\r\n"
-              "DELETE  Backspace\r\n"
-              "ESC     EXTEND / CAPS SHIFT+9\r\n"
-              "CAPS+SYMBOL+letter  Ctrl-letter\r\n"
-              "BREAK   Ctrl-C / cancel\r\n\r\n");
+        ansi_reset();
+        bank_action(MAIN_MENU);
         k=key_wait();
         if(k=='t'||k=='T')next_encoding();
         else if(k=='w'||k=='W')wifi();
