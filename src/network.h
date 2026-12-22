@@ -13,6 +13,7 @@ uint8_t net_pending(void);
 int net_get(void);
 void net_flush(void);
 void net_binary(void);
+void net_resize(void);
 void net_packet_raw(uint8_t on) NEXT_FASTCALL;
 void net_put(uint8_t c) NEXT_FASTCALL;
 void net_text(const char *s) NEXT_FASTCALL;

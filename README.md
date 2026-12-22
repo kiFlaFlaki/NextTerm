@@ -1,6 +1,6 @@
 # NextTerm for ZX Spectrum Next
 
-**NextTerm** is a BBS terminal for the ZX Spectrum Next and its built-in ESP Wi-Fi module. It provides an 80-column ANSI/CP437 display, an editable phonebook, a direct AT terminal, XMODEM and ZMODEM transfers, and a 512 KiB text buffer with TXT export and scrollback.
+**NextTerm** is a BBS terminal for the ZX Spectrum Next and its built-in ESP Wi-Fi module. It provides an 80-column ANSI/CP437 display, 40-column ATASCII graphics, an editable phonebook, a direct AT terminal, XMODEM and ZMODEM transfers, and a 512 KiB text buffer with TXT export and scrollback.
 
 [Download NextTerm.nex](NextTerm.nex?raw=true) and launch it from the NextZXOS browser.
 
@@ -32,6 +32,27 @@ Next core 3.1.5 or later is required for the dedicated keyboard keys. The ESP mu
 | BREAK | Ctrl-C in the terminal, cancel a menu or file transfer |
 
 The online menu lets you toggle local echo, open the file transfer menu or disconnect. Returning to the terminal restores the previous screen contents and cursor position.
+
+## ATASCII
+
+Press **T** in the main menu before dialing an Atari BBS. The encoding line shows the current selection. **EDIT → T** switches encoding during a connection and clears the live screen. The selection applies to subsequent calls until changed or NextTerm restarts. ANSI/CP437 is the startup default. Direct AT commands and local menus use the standard display.
+
+ATASCII uses 40 × 24 double-width cells. It supports the Atari graphics set, inverse video, escaped control glyphs, cursor movement, tab stops, screen clearing, line and character editing, and the buzzer. Select ATASCII on the BBS as well. Choose Raw for a plain TCP server or Telnet for a Telnet server.
+
+| Key | ATASCII output |
+|---|---|
+| ENTER | End of line (155) |
+| DELETE | Backspace (126) |
+| Arrows | Cursor movement (28–31) |
+| EXTEND | Escape (27). Follow with an arrow to print its symbol. |
+| CAPS SHIFT + SYMBOL SHIFT + A–Z | Graphic codes 1–26 |
+| CAPS SHIFT + SYMBOL SHIFT + 0 | Heart (0) |
+| CAPS SHIFT + SYMBOL SHIFT + 9 | Toggle inverse typing |
+| CAPS SHIFT + SYMBOL SHIFT + 8 | Clear screen |
+| CAPS SHIFT + SYMBOL SHIFT + 7 / 6 | Insert / delete character |
+| CAPS SHIFT + SYMBOL SHIFT + 5 | Tab |
+
+Scrollback and TXT export retain plain text with approximate symbols for graphics. Use **EDIT → F** for binary transfers in ATASCII mode. Automatic ZMODEM detection runs in ANSI mode.
 
 ## Direct ESP / AT terminal
 
@@ -111,9 +132,11 @@ make
 
 The output is `NextTerm.nex`. The main source code is in `src/`. NextTerm executes at address 0x8000, uses bank 5 for auxiliary data, bank 7 for the main display and the hardware tilemap palette. Glyphs are loaded from NEX bank 21 at startup.
 
-On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Banks 10 and 11 are used with Layer 2 disabled. Bank 10 contains the ZMODEM metadata parser and bank 11 holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
+On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Banks 10 and 11 are used with Layer 2 disabled. Bank 10 contains the ZMODEM metadata parser, keyboard scanner and ATASCII renderer and bank 11 holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
 
 ## Technical references
+
+- [ATASCII characters and control codes](https://en.wikipedia.org/wiki/ATASCII)
 
 - [ZX Spectrum Next User Manual](https://explorer.specnext.dev/documentation/manual/rev3/chapter/22)
 - [SpecNext Wiki – tilemap](https://wiki.specnext.dev/Tilemap)

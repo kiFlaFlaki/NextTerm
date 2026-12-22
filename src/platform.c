@@ -17,7 +17,7 @@ static uint8_t color_count;
 static unsigned cursor_pos;
 static uint8_t cursor_attr,cursor_visible;
 static uint8_t *const map=(uint8_t *)0x4000;
-static uint8_t last_key, caps_lock;
+#include "atascii.h"
 static int previous_key;
 static uint16_t repeat_at;
 
@@ -71,54 +71,19 @@ void uart_put(uint8_t c) NEXT_FASTCALL {
 void uart_text(const char *s) NEXT_FASTCALL {
     while(*s) uart_put(*s++);
 }
-/* The dedicated Next keys are read separately from the 8x5 matrix. */
-static int raw_key(void) {
-    static const uint8_t normal[]=" zxcvasdfgqwert1234509876poiuy\rlkjh  mnb";
-    static const uint8_t symbol[40]={
-        0,':',96,'?','/','~','|',92,'{','}', 0,0,0,'<','>',
-        '!','@','#','$','%','_',')','(',39,'&',
-        '"',';',0,']','[', 13,'=','+','-','^',' ',0,'.',',','*'};
-    uint8_t ext=reg_read(0xb0), e=reg_read(0xb1), bits[8], i,j;
-    uint8_t cs,ss,c;
-    if(e&0x40) return KEY_MENU;
-    if(e&0x20) return KEY_BREAK;
-    if(e&0x08) return KEY_PAGE_UP;
-    if(e&0x10) return KEY_PAGE_DOWN;
-    if(e&0x80) return 8;
-    if(e&1) return 27;
-    if(e&0x02) { if(!last_key) caps_lock^=1; last_key=1; return 0; }
-    last_key=0;
-    if(ext&0x80) return ';';
-    if(ext&0x40) return '"';
-    if(ext&0x20) return ',';
-    if(ext&0x10) return '.';
-    if(ext&8) return KEY_UP;
-    if(ext&4) return KEY_DOWN;
-    if(ext&2) return KEY_LEFT;
-    if(ext&1) return KEY_RIGHT;
-    for(i=0;i<8;i++) bits[i]=(uint8_t)(~z80_inp(((uint16_t)(255^(1u<<i))<<8)|0xfe))&31;
-    cs=bits[0]&1; ss=bits[7]&2;
-    bits[0]&=30; bits[7]&=29;
-    for(i=0;i<8;i++) for(j=0;j<5;j++) if(bits[i]&(1<<j)) {
-        c=normal[i*5+j];
-        if(cs&&ss&&c>='a'&&c<='z') return c-'a'+1;
-        if(cs) {
-            switch(c) {
-                case '0':return 8; case '1':return KEY_MENU; case '5':return KEY_LEFT;
-                case '6':return KEY_DOWN; case '7':return KEY_UP; case '8':return KEY_RIGHT;
-                case '9':return 27; /* ESC shortcut: CAPS SHIFT + 9. */
-                case ' ':return KEY_BREAK;
-            }
-        }
-        if(ss) return symbol[i*5+j];
-        if(c>='a'&&c<='z'&&(cs!=caps_lock)) c-=32;
-        return c;
-    }
-    return 0;
+/* Page 21 shares MMU3 with the phonebook, font and ESP send buffer.
+   Restore the application page before calling network or DOS routines. */
+int bank_action(int action) NEXT_FASTCALL {
+    uint8_t saved=reg_read(0x53);
+    int result;
+    reg_write(0x53,21);
+    result=bank_dispatch(action);
+    reg_write(0x53,saved);
+    return result;
 }
 int key_poll(void) {
     int k; uint16_t now;
-    uart_pump(); status_update(); k=raw_key(); now=ticks();
+    uart_pump(); status_update(); k=bank_action(READ_KEY); now=ticks();
     if(k!=previous_key) { previous_key=k; repeat_at=now+20; return k; }
     if(k && k!=KEY_MENU && k!=KEY_BREAK && (int16_t)(now-repeat_at)>=0) {
         repeat_at=now+3; return k;
@@ -146,7 +111,7 @@ static void palette(uint8_t i,uint16_t c) {
     reg_write(0x40,i); reg_write(0x44,c>>1); reg_write(0x44,c&1);
 }
 void video_init(void) {
-    unsigned i; uint8_t j;
+    uint8_t j;
     original_mmu=reg_read(0x52);
     reg_write(0x69,0); reg_write(0x15,0);
     reg_write(0x68,0x90);
@@ -162,11 +127,7 @@ void video_init(void) {
     intrinsic_di();reg_write(0x51,42);
     memcpy((void*)0x7000,font,2048);
     reg_write(0x51,j);intrinsic_ei();
-    for(i=0;i<256;i++) {
-        uint8_t *glyph=(uint8_t*)0x7800+i*8;
-        for(j=0;j<7;j++) glyph[j]=((const uint8_t*)0x7000)[i*8+j];
-        glyph[7]=255;
-    }
+    bank_action(ANSI_FONT);
     color_count=0; page=14;
     video_fill(0,COLS*SCREEN_ROWS,' ',video_attr(0x1ff,0,0));
     /* A blank separator row with the underlined space's single white bottom pixel. */

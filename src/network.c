@@ -4,6 +4,7 @@
 #include "format.h"
 #include <intrinsic.h>
 uint8_t connected;
+extern uint8_t atari;
 static uint8_t telnet_mode,tn_state,tn_cmd,tn_opt,tn_sub,packet_raw;
 static uint8_t tn_local[8],tn_remote[8];
 static uint8_t direct,manual_connected,notice_len,direct_len;
@@ -225,16 +226,17 @@ static int opt_index(uint8_t opt) {
     switch(opt){case 0:return 0;case 1:return 1;case 3:return 2;case 24:return 3;case 31:return 4;}
     return -1;
 }
-static void tn_naws(void) {
+void net_resize(void) {
+    if(!telnet_mode||!tn_local[4])return;
     net_raw_put(255);net_raw_put(250);net_raw_put(31);
-    net_raw_put(0);net_raw_put(COLS);net_raw_put(0);net_raw_put(ROWS);
+    net_raw_put(0);net_raw_put(atari?40:COLS);net_raw_put(0);net_raw_put(atari?24:ROWS);
     net_raw_put(255);net_raw_put(240);
 }
 static void negotiate(uint8_t opt) {
     int i=opt_index(opt);
     if(tn_cmd==253) {
         if(i>=0&&opt!=1) {
-            if(!tn_local[i]){tn_reply(251,opt);tn_local[i]=1;if(opt==31)tn_naws();}
+            if(!tn_local[i]){tn_reply(251,opt);tn_local[i]=1;if(opt==31)net_resize();}
         } else tn_reply(252,opt);
     } else if(tn_cmd==251) {
         if(opt==0||opt==1||opt==3) {

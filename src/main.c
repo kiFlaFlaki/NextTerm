@@ -1,3 +1,4 @@
+#include "atascii.h"
 #include "platform.h"
 #include "ansi.h"
 #include "network.h"
@@ -201,16 +202,27 @@ static void browse_text(void){
     while(history_key(k=key_wait())){}
     history_end();
 }
+uint8_t atari;
+static void encoding_menu(void){
+    print(atari?"[T] Encoding: ATASCII 40x24\r\n":"[T] Encoding: ANSI / CP437\r\n");
+}
+static void set_encoding(void){
+    ansi_reset();
+    if(atari)at_inverse=video_attr(0,0x1ff,0);
+    bank_action(atari?ATARI_FONT:ANSI_FONT);
+}
 static uint8_t session_menu(uint8_t direct) NEXT_FASTCALL {
     uint8_t *echo=direct?&direct_echo:&local_echo;
     int k;
     for(;;){
         title(direct?"DIRECT AT":"ONLINE");
         print("[R] Return to terminal\r\n[F] File transfer\r\n[E] Toggle local echo\r\n[H] View text buffer\r\n[S] Save text buffer\r\n[X] Clear text buffer\r\n");
+        if(!direct)encoding_menu();
         print(direct?"[Q] Exit to main menu\r\n":"[D] Disconnect\r\n");
         print("\r\nLocal echo: ");print(*echo?"ON":"OFF");nl();
         if(uart_rx_error)print("UART RX: FIFO full / error.\r\n");
         k=key_wait();
+        if(!direct&&(k=='t'||k=='T'))return 3;
         if(k=='r'||k=='R'||k==KEY_MENU||k==KEY_BREAK)return 0;
         if(k=='h'||k=='H')return 2;
         if(k=='s'||k=='S')save_text();
@@ -228,9 +240,11 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
     int c,k;uint8_t zstate=0,viewing=0;
     static const uint8_t zstart[]={24,'B','0','0'};
     uint16_t last_cursor=0,last_z=0;uint8_t cursor=1;
+    if(atari&&!direct)set_encoding();
     while(direct||connected||net_pending()){
         uint8_t budget=128;
         while(budget--&&(c=net_get())>=0){
+            if(atari&&!direct){bank_action(c);continue;}
             if(zstate&&c==zstart[zstate-1]){
                 last_z=ticks();
                 if(++zstate>sizeof(zstart)){
@@ -257,8 +271,11 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
             if(k==KEY_PAGE_UP)history_key(k);
         }else if(k==KEY_MENU){
             uint8_t exit_terminal;
+            if(atari&&!direct){bank_action(CURSOR_OFF);bank_action(SUSPEND_KEYS);}
             ansi_cursor(0);ansi_menu_enter();exit_terminal=session_menu(direct);ansi_menu_exit();
-            if(exit_terminal==1)return;
+            if(exit_terminal==1)break;
+            if(atari&&!direct)bank_action(RESUME_KEYS);
+            if(exit_terminal==3){zstate=0;atari^=1;set_encoding();net_resize();}
             if(exit_terminal==2){history_begin();viewing=1;}
         }else if(k==KEY_BREAK){
             if(direct){
@@ -266,6 +283,11 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
                 net_direct_begin();status("+++ sent");
             }else net_put(3);
         }else if(k){
+            if(atari&&!direct){
+                k=bank_action(AT_KEY+k);
+                if(k<256){net_put(k);if(*echo)bank_action(k);}
+                continue;
+            }
             if(direct&&k<256)net_direct_input(k);
             else ansi_key(k);
             if(*echo&&k<256){
@@ -273,9 +295,14 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
                 else {ansi_receive(k);if(k==13)ansi_receive(10);}
             }
         }
-        if((uint16_t)(ticks()-last_cursor)>=25){last_cursor=ticks();cursor^=1;video_blink(cursor);ansi_cursor(cursor);}
+        if((uint16_t)(ticks()-last_cursor)>=25){
+            last_cursor=ticks();cursor^=1;
+            if(atari&&!direct)bank_action(CURSOR_OFF+cursor);
+            else{video_blink(cursor);ansi_cursor(cursor);}
+        }
     }
     if(viewing)history_end();
+    if(atari&&!direct)bank_action(ANSI_FONT);
 }
 void main(void){
     int k;hardware_init();video_init();ansi_reset();load_book();
@@ -283,8 +310,9 @@ void main(void){
         title("ZX SPECTRUM NEXT | ESP TERMINAL");
         print("\r\n[C] Connect to host\r\n"
               "[P] Dialing directory\r\n"
-              "[A] Direct ESP / AT terminal\r\n"
-              "[H] View text buffer\r\n[S] Save text buffer\r\n[X] Clear text buffer\r\n\r\n"
+              "[A] Direct ESP / AT terminal\r\n");
+        encoding_menu();
+        print("[H] View text buffer\r\n[S] Save text buffer\r\n[X] Clear text buffer\r\n\r\n"
               "[W] Configure Wi-Fi\r\n\r\n"
               "EDIT    Online menu\r\n"
               "TRUE / INV VIDEO   Scroll buffer\r\n"
@@ -293,7 +321,8 @@ void main(void){
               "CAPS+SYMBOL+letter  Ctrl-letter\r\n"
               "BREAK   Ctrl-C / cancel\r\n\r\n");
         k=key_wait();
-        if(k=='w'||k=='W')wifi();
+        if(k=='t'||k=='T')atari^=1;
+        else if(k=='w'||k=='W')wifi();
         else if(k=='p'||k=='P')directory();
         else if(k=='h'||k=='H'||k==KEY_PAGE_UP||k==KEY_PAGE_DOWN)browse_text();
         else if(k=='s'||k=='S')save_text();
