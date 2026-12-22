@@ -104,7 +104,7 @@ Existing files are protected from overwriting.
 
 **TRUE VIDEO / Page Up** and **INV VIDEO / Page Down** scroll by one page. In the history viewer, the up/down arrows scroll one line at a time. EDIT, ESC, BREAK or ENTER returns to the live screen.
 
-The bottom status bar displays CONNECTED or OFFLINE, the connected hostname (including manual AT+CIPSTART connections), connection duration, the HISTORY indicator while browsing and the time from the NextZXOS RTC. The connection timer and clock advance every second using system frames (50/60 Hz), with the clock synchronized to the RTC. Long hostnames are shortened with a `~` so that all fields fit. If the RTC is unavailable, the clock displays `--:--:--`. Direct AT mode recognizes the CONNECT and CLOSED notifications from the ESP.
+The bottom status bar displays CONNECTED or OFFLINE, the connected hostname (including manual AT+CIPSTART connections), connection duration, the selected emulation (ANSI or ATASCII, with ASCII shown in direct AT mode), the HISTORY indicator while browsing and the time from the NextZXOS RTC. The connection timer and clock advance every second using system frames (50/60 Hz), with the clock synchronized to the RTC. Long hostnames are shortened with a `~` so that all fields fit. If the RTC is unavailable, the clock displays `--:--:--`. Direct AT mode recognizes the CONNECT and CLOSED notifications from the ESP.
 
 ## ANSI display
 

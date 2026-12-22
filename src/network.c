@@ -145,6 +145,10 @@ void net_direct_end(void){direct=0;}
 uint8_t net_is_connected(void){return connected||manual_connected;}
 uint8_t net_pending(void){return queue_head!=queue_tail;}
 const char *net_connected_site(void){return connected_site;}
+const char *net_encoding(void){
+    if(direct)return "ASCII";
+    return atari?"ATASCII":"ANSI";
+}
 /* Remember the quoted remote host of a manually entered AT+CIPSTART. */
 void net_direct_input(uint8_t c){
     if(c==13){

@@ -12,20 +12,23 @@ static __at (0x6f80) char status_text[81];
 #else
 static char status_text[81];
 #endif
+static const char *last_encoding;
 static uint16_t last_frame;
 static uint32_t elapsed,wall;
 static uint8_t initialized,was_connected,clock_valid,was_viewing;
 void status_update(void){
     uint16_t now=ticks(),delta=now-last_frame;
     uint8_t online=net_is_connected(),view=history_viewing();
+    const char *encoding=net_encoding();
+    uint8_t refresh=view!=was_viewing||encoding!=last_encoding;
     uint8_t hz,changed,valid;
     uint16_t seconds;
     uint32_t new_wall,clock_delta;
     struct dos_tm dt;
-    if(initialized&&online==was_connected&&view==was_viewing&&delta<50)return;
+    if(initialized&&online==was_connected&&!refresh&&delta<50)return;
     hz=(reg_read(5)&4)?60:50;
     changed=(!initialized||online!=was_connected);
-    if(!changed&&view==was_viewing&&delta<hz)return;
+    if(!changed&&!refresh&&delta<hz)return;
     seconds=delta/hz;
     last_frame+=seconds*hz;
     uart_pump();valid=(esx_m_getdate(&dt)==0);uart_pump();
@@ -43,12 +46,14 @@ void status_update(void){
     clock_valid=valid;
     if(changed){elapsed=0;last_frame=now;}
     else if(online)elapsed+=seconds;
+    last_encoding=encoding;
     initialized=1;was_connected=online;was_viewing=view;
     {
         unsigned len,prefix,site_len=0,room;
         const char *site=net_connected_site();
         if(!*site)site="(unknown)";
         char *p=format_time(format_text(status_text," | "),elapsed);
+        p=format_text(format_text(p," | "),encoding);
         if(view)format_text(p," HISTORY");
         len=strlen(status_text);prefix=online?9:7;
         room=71-len-prefix-1;

@@ -8,6 +8,7 @@ void net_direct_begin(void);
 void net_direct_end(void);
 void net_direct_input(uint8_t c);
 const char *net_connected_site(void);
+const char *net_encoding(void);
 uint8_t net_is_connected(void);
 uint8_t net_pending(void);
 int net_get(void);
