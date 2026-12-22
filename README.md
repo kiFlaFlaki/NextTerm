@@ -92,13 +92,13 @@ Entering ATE0, AT and AT+GMR, receiving valid ESP responses and returning to the
 
 ## Phonebook
 
-The phonebook supports up to 24 entries, each with a name, hostname or IP address, port and Telnet/Raw mode. To connect, type the entry number (1–24) and press ENTER, or select **C** to open the number prompt. Use **A** to add an entry, **E** to edit it and **D** to delete it. To edit an entry, select its number. The current values are prefilled. Use DELETE to modify a field, ENTER to confirm it and BREAK to cancel editing.
+The dialing directory shows up to 24 entries on one screen. Each row lists the name, hostname or IP address, port and mode (green for Telnet, yellow for Raw). A trailing `~` marks a shortened host. Edit shows the full address. To connect, type the entry number (1–24) and press ENTER, or select **C** to open the number prompt. Use **A** to add an entry, **E** to edit it and **D** to delete it. To edit an entry, select its number. The current values are prefilled. Use DELETE to modify a field, ENTER to confirm it and BREAK to cancel editing.
 
 Entries are stored in `NEXTTERM.DIR` in the current directory on the SD card. `NEXTTERM.BAK` retains the previous version. If saving fails, the original entry is restored.
 
 ## File transfers
 
-Prepare the corresponding transfer on the remote BBS first. Press EDIT and select **F**.
+Prepare the corresponding transfer on the remote BBS first. Press EDIT and select **F**. Downloads are grouped on the left with cyan keys and uploads on the right with green keys. Press **B** to go back or **BREAK** to cancel a transfer.
 
 - **1** XMODEM download. Supports 128-byte and 1024-byte blocks, CRC-16 and checksum.
 - **2** XMODEM upload (128-byte blocks).
@@ -157,7 +157,7 @@ make
 
 The output is `NextTerm.nex`. The main source code is in `src/`. NextTerm executes at address 0x8000, uses bank 5 for auxiliary data, bank 7 for the main display and the hardware tilemap palette. Glyphs are loaded from NEX bank 21 at startup.
 
-On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Banks 10 and 11 are used with Layer 2 disabled. Bank 10 contains the ZMODEM metadata parser, keyboard scanner and ATASCII and PETSCII renderers and bank 11 holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
+On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Banks 10 and 11 are used with Layer 2 disabled. Bank 10 contains the menu and directory screens, ZMODEM metadata parser, keyboard scanner and ATASCII and PETSCII renderers and bank 11 holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
 
 ## Technical references
 

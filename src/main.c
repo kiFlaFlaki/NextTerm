@@ -8,13 +8,12 @@
 #include "format.h"
 #include <stdlib.h>
 #include <string.h>
-#define MAX_ENTRIES 24
+#include "screens.h"
 #define BOOK "NEXTTERM.DIR"
 #define TEMP "NEXTTERM.NEW"
 #define BACK "NEXTTERM.BAK"
 enum { PROMPT_PLAIN, PROMPT_SECRET, PROMPT_EDIT };
 enum { ENTRY_DIRECT, ENTRY_ADD, ENTRY_EDIT };
-typedef struct {char name[25];char host[65];uint16_t port;uint8_t telnet;} Entry;
 static __at (0x6000) Entry entries[MAX_ENTRIES];
 /* Spare ULA screen memory above the tilemap, below the AT buffers. */
 static __at (0x5400) Entry edit;
@@ -89,15 +88,16 @@ static unsigned parse_port(const char *s) NEXT_FASTCALL {
 }
 static int get_entry(uint8_t kind) NEXT_FASTCALL {
     uint8_t mode=kind==ENTRY_EDIT?PROMPT_EDIT:PROMPT_PLAIN;
+    uint8_t form=kind!=ENTRY_DIRECT;
     if(!mode)memset(&edit,0,sizeof(edit));
-    if(kind!=ENTRY_DIRECT&&(!prompt("Name: ",edit.name,sizeof(edit.name),mode)||!edit.name[0]))return 0;
-    if(!prompt("Host / IP: ",edit.host,sizeof(edit.host),mode)||!edit.host[0])return 0;
+    if(form&&(!prompt("\033[9;16H\033[1;37m",edit.name,sizeof(edit.name),mode)||!edit.name[0]))return 0;
+    if(!prompt(form?"\033[12;16H":"Host / IP: ",edit.host,sizeof(edit.host),mode)||!edit.host[0])return 0;
     if(mode)format_number(number,edit.port,0);
-    if(!prompt("Port (23): ",number,sizeof(number),mode))return 0;
+    if(!prompt(form?"\033[15;16H":"Port (23): ",number,sizeof(number),mode))return 0;
     edit.port=*number?parse_port(number):23;
     if(!edit.port){status("Invalid port.");return 0;}
     if(mode){number[0]=edit.telnet?'T':'R';number[1]=0;}
-    if(!prompt("Mode: [T]elnet / [R]aw (T): ",number,sizeof(number),mode))return 0;
+    if(!prompt(form?"\033[18;16H":"Mode: [T]elnet / [R]aw (T): ",number,sizeof(number),mode))return 0;
     edit.telnet=number[0]!='r'&&number[0]!='R';return 1;
 }
 static void dial(const Entry *e) NEXT_FASTCALL {
@@ -107,28 +107,24 @@ static void dial(const Entry *e) NEXT_FASTCALL {
     }
     status("Connect failed. Check Wi-Fi, host, port, ESP.");wait_for_menu_key();
 }
+static void book_screen(uint8_t view,const Entry *entry){
+    /* Map the directory renderer only while drawing. Restore the ROM before input or DOS calls. */
+    uint8_t saved=reg_read(0x51);
+    ansi_reset();
+    reg_write(0x51,20);
+    draw_directory(view,entry,count);
+    reg_write(0x51,saved);
+    if(view==BOOK_DELETE||view==BOOK_CONNECT)print("\033[9;5H");
+}
 static void directory(void){
-    unsigned i,k,n;
+    unsigned k,n;
     while(!connected){
-        title("DIALING DIRECTORY");
-        for(i=0;i<count;i++){
-            char *p=message;
-            if(i<9)*p++=' ';
-            p=format_number(p,i+1,0);p=format_text(p,"  ");
-            p=format_text(p,entries[i].name);
-            while(p<message+28)*p++=' ';
-            *p++=' ';*p++=' ';
-            p=format_text(p,entries[i].host);if(p>message+70)p=message+70;
-            *p++=':';p=format_number(p,entries[i].port,0);*p++=' ';
-            *p++=entries[i].telnet?'T':'R';*p=0;
-            print(message);nl();
-        }
-        if(!count)print("No entries.\r\n");
-        print("\r\nNumber+ENTER connects | [A] Add [E] Edit [D] Delete [C] Connect [B] Back\r\n");
+        book_screen(BOOK_LIST,entries);
         k=key_wait();
         if(k>='A'&&k<='Z')k|=32;
         if(k=='b'||k==KEY_BREAK||k==KEY_MENU)return;
         if(k=='a'){
+            book_screen(BOOK_ADD,entries);
             if(count==MAX_ENTRIES){status("Directory full.");pause_();continue;}
             if(get_entry(ENTRY_ADD)){
                 entries[count++]=edit;
@@ -140,15 +136,19 @@ static void directory(void){
                 number[0]=k;number[1]=0;
                 mode=PROMPT_EDIT;k='c';
             }
+            print("\033[29;1H\033[J\033[29;3H");
             if(!prompt("Entry number: ",number,sizeof(number),mode))continue;
             n=parse_port(number);if(!n||n>count)continue;n--;
-            if(k=='c'){dial(&entries[n]);return;}
+            if(k=='c'){book_screen(BOOK_CONNECT,&entries[n]);dial(&entries[n]);return;}
             else {
                 if(k=='e'){
-                    edit=entries[n];title("EDIT ENTRY");
+                    edit=entries[n];book_screen(BOOK_EDIT,&edit);
                     if(!get_entry(ENTRY_EDIT))continue;
-                }else if(!prompt("Delete entry? [y/N]: ",number,sizeof(number),0)||(number[0]!='y'&&number[0]!='Y'))continue;
-                /* Reuse the directory display buffer to keep the original entry until saved. */
+                }else{
+                    book_screen(BOOK_DELETE,&entries[n]);
+                    if(!prompt("Delete entry? [y/N]: ",number,sizeof(number),0)||(number[0]!='y'&&number[0]!='Y'))continue;
+                }
+                /* Reuse the message buffer to keep the original entry until saved. */
                 memcpy(message,&entries[n],sizeof(Entry));
                 if(k=='e')entries[n]=edit;
                 else {memmove(entries+n,entries+n+1,(count-n-1)*sizeof(Entry));count--;}
@@ -169,16 +169,21 @@ static void wifi(void){
     if(esp_join(ssid,password))status("Wi-Fi connected.");else status("Wi-Fi join failed.");
     memset(password,0,sizeof(password));pause_();
 }
+static void transfer_screen(uint8_t choice) NEXT_FASTCALL {
+    uint8_t saved=reg_read(0x51);
+    ansi_reset();
+    reg_write(0x51,20);
+    draw_transfer(choice);
+    reg_write(0x51,saved);
+}
 static void transfer_menu(void){
-    int k,ok=0;title("FILE TRANSFER");
-    print("Start transfer on BBS.\r\n\r\n"
-          "[1] XMODEM download       [2] XMODEM upload (128)\r\n"
-          "[3] XMODEM-1K upload      [4] ZMODEM download\r\n"
-          "[5] ZMODEM upload         [6] XMODEM download + ENTER\r\n"
-          "[B] Back\r\n\r\nBREAK cancels. Files: current SD directory.\r\n");
+    int k,ok=0;
+    transfer_screen(0);
     k=key_wait();
     if(k<'1'||k>'6')return;
-    if(k!='4'&&(!prompt("File name / path: ",selected_name,sizeof(selected_name),0)||!*selected_name))return;
+    transfer_screen(k);
+    if(k!='4'&&(!prompt("\033[9;5H\033[1;37m",selected_name,sizeof(selected_name),0)||!*selected_name))return;
+    print("\033[0m\033[12;1H");
     status("Transferring...");
     switch(k){
         case '1':case '6':ok=xmodem_receive(selected_name,k=='6');break;
