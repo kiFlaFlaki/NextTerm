@@ -26,7 +26,18 @@ static __at (0x5526) char number[8];
 static __at (0x552e) char selected_name[65];
 static void print(const char *s) NEXT_FASTCALL {ansi_text(s);}
 static void nl(void){print("\r\n");}
-static void title(const char *s) NEXT_FASTCALL {unsigned i;ansi_reset();print("\033[1;36mNEXTTERM\033[0m  ");print(s);nl();print("\033[36m");for(i=0;i<80;i++)ansi_feed('-');print("\033[0m");nl();}
+static void title(const char *s) NEXT_FASTCALL {
+    unsigned i;
+    ansi_reset();
+    if(s){
+        print("\033[1;36mNEXTTERM\033[0m  ");print(s);
+    }else{
+        print("\033[1;36mNextTerm v1.00\033[0m\033[1;71HkiFla 2026");
+    }
+    nl();print("\033[36m");
+    for(i=0;i<COLS;i++)ansi_feed('-');
+    print("\033[0m");nl();
+}
 static int key_wait(void){int k;while(!(k=key_poll())){}return k;}
 static int prompt(const char *label,char *out,uint8_t capacity,uint8_t mode){
     uint8_t n=0;int k;print(label);
@@ -320,7 +331,7 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
 void main(void){
     int k;hardware_init();video_init();ansi_reset();load_book();
     for(;;){
-        title("ZX SPECTRUM NEXT | ESP TERMINAL");
+        title(NULL);
         print("\r\n[C] Connect to host\r\n"
               "[P] Dialing directory\r\n"
               "[A] Direct ESP / AT terminal\r\n");
