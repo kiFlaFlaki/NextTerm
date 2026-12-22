@@ -7,6 +7,12 @@
 #include "format.h"
 #include <stdint.h>
 #include <stdlib.h>
+#include <errno.h>
+#ifdef __SDCC
+#define FILE_EXISTS ESX_EEXIST
+#else
+#define FILE_EXISTS EEXIST
+#endif
 #define SOH 1
 #define STX 2
 #define EOT 4
@@ -30,8 +36,8 @@ static uint32_t crc32(uint32_t crc,uint8_t c){
     uint8_t i;crc^=c;for(i=0;i<8;i++)crc=(crc&1)?(crc>>1)^0xedb88320UL:crc>>1;return crc;
 }
 static void cancel(void){uint8_t i;for(i=0;i<8;i++)net_put(CAN);for(i=0;i<8;i++)net_put(8);net_flush();}
-static uint8_t open_read(const char *n){return esx_f_open(n,ESX_MODE_READ|ESX_MODE_OPEN_EXIST);}
-static uint8_t open_write(const char *n){return esx_f_open(n,ESX_MODE_WRITE|ESX_MODE_OPEN_CREAT_NOEXIST);}
+static uint8_t open_read(const char *n) NEXT_FASTCALL {return esx_f_open(n,ESX_MODE_READ|ESX_MODE_OPEN_EXIST);}
+static uint8_t open_write(const char *n) NEXT_FASTCALL {return esx_f_open(n,ESX_MODE_WRITE|ESX_MODE_OPEN_CREAT_NOEXIST);}
 static int read_byte(void){return net_wait(WAIT);}
 static void show_number(uint32_t bytes) NEXT_FASTCALL {
     char number[11];
@@ -157,7 +163,7 @@ static uint8_t z32;
 static uint32_t zpos;
 static uint8_t zh[5];
 static uint16_t zsize;
-static void zescape(uint8_t c){
+static void zescape(uint8_t c) NEXT_FASTCALL {
     if(c==0x7f){net_put(ZDLE);net_put('l');}
     else if(c==0xff){net_put(ZDLE);net_put('m');}
     else if((c&0x60)==0){net_put(ZDLE);net_put(c^0x40);}
@@ -178,7 +184,7 @@ static int zbyte(void){
         return -1;
     }
 }
-static void hex_send(uint8_t c){
+static void hex_send(uint8_t c) NEXT_FASTCALL {
     static const char digits[]="0123456789abcdef";
     net_put(digits[c>>4]);net_put(digits[c&15]);
 }
@@ -253,10 +259,25 @@ static int zdata_read(void){
     return marker;
 }
 static void zrinit(void){zheader(ZRINIT,0x21000400UL,0);}
-static int safe_name(const char *s){
+static int safe_name(const char *s) NEXT_FASTCALL {
     unsigned i=0;if(!*s||*s=='.')return 0;
     while(*s){if(*s<32||*s=='/'||*s==92||*s==':'||*s=='*'||*s=='?'||*s=='"'||*s=='<'||*s=='>'||*s=='|')return 0;s++;if(++i>63)return 0;}
     return 1;
+}
+/* Keep existing SD files intact. Retry a collision under a numbered name. */
+static uint8_t z_open_unique(char *name) NEXT_FASTCALL {
+    uint8_t fd=open_write(name),n;
+    if(fd!=BAD||errno!=FILE_EXISTS)return fd;
+    n=strlen(name);
+    if(n>60)memmove(name+3,name+n-60,61);
+    else memmove(name+3,name,n+1);
+    name[0]='0';name[1]='1';name[2]='-';
+    do{
+        fd=open_write(name);
+        if(fd!=BAD||errno!=FILE_EXISTS)return fd;
+        if(++name[1]>'9'){name[1]='0';name[0]++;}
+    }while(name[0]<='9');
+    return BAD;
 }
 /* Metadata parsing is banked on the Next to leave room for the stack. */
 uint32_t batch_done,batch_total,batch_files,z_filesize;
@@ -321,11 +342,12 @@ int zmodem_receive(void){
             if(n>=zsize||n>=sizeof(name)){zheader(ZSKIP,0,0);break;}
             memcpy(name,buf,n+1);
             if(!safe_name(name)){zheader(ZSKIP,0,0);break;}
+            fd=z_open_unique(name);pos=0;
+            if(fd==BAD){zheader(ZSKIP,0,0);net_flush();ansi_text("Cannot create file.\r\n");break;}
+            zheader(ZRPOS,pos,0);net_flush();
             z_metadata(n+1);
-            fd=open_write(name);pos=0;
-            if(fd==BAD){zheader(ZSKIP,0,0);break;}
             ansi_text("\rFile: ");ansi_text(name);ansi_text("\033[K\r\n\r\n");
-            z_progress(0);last_draw=ticks();zheader(ZRPOS,pos,0);retries=0;break;
+            z_progress(0);last_draw=ticks();retries=0;break;
         case ZDATA:
             if(fd==BAD||zpos!=pos){zheader(ZRPOS,pos,0);retries++;break;}
             do{
@@ -335,15 +357,15 @@ int zmodem_receive(void){
                 if(esx_f_write(fd,buf,zsize)!=zsize)goto fail;
                 pos+=zsize;retries=0;
                 if(mark==ZCRCW||mark==ZCRCQ)zheader(ZACK,pos,0);
-                if((uint16_t)(ticks()-last_draw)>=10){z_progress(pos);last_draw=ticks();}
+                if((uint16_t)(ticks()-last_draw)>=10){net_flush();z_progress(pos);last_draw=ticks();}
             }while(mark==ZCRCG||mark==ZCRCQ);
             break;
         case ZEOF:
             if(fd!=BAD&&zpos==pos&&(z_filesize==UNKNOWN_SIZE||z_filesize==pos)){
                 if(esx_f_close(fd)){fd=BAD;esx_f_unlink(name);goto fail;}
-                fd=BAD;name[0]=0;batch_completed++;z_filesize=pos;z_progress(pos);
+                fd=BAD;name[0]=0;zrinit();net_flush();batch_completed++;z_filesize=pos;z_progress(pos);
                 if(pos>UNKNOWN_SIZE-batch_done)batch_done=UNKNOWN_SIZE;else batch_done+=pos;
-                ansi_text("\r\n");zrinit();
+                ansi_text("\r\n");
             }else if(fd!=BAD){zheader(ZRPOS,pos,0);retries++;}
             else zrinit();
             break;

@@ -23,9 +23,9 @@ static __at (0x54a1) char message[100];
 static __at (0x5505) char ssid[33];
 static __at (0x5526) char number[8];
 static __at (0x552e) char selected_name[65];
-static void print(const char *s){ansi_text(s);}
+static void print(const char *s) NEXT_FASTCALL {ansi_text(s);}
 static void nl(void){print("\r\n");}
-static void title(const char *s){unsigned i;ansi_reset();print("\033[1;36mNEXTTERM\033[0m  ");print(s);nl();print("\033[36m");for(i=0;i<80;i++)ansi_feed('-');print("\033[0m");nl();}
+static void title(const char *s) NEXT_FASTCALL {unsigned i;ansi_reset();print("\033[1;36mNEXTTERM\033[0m  ");print(s);nl();print("\033[36m");for(i=0;i<80;i++)ansi_feed('-');print("\033[0m");nl();}
 static int key_wait(void){int k;while(!(k=key_poll())){}return k;}
 static int prompt(const char *label,char *out,uint8_t capacity,uint8_t mode){
     uint8_t n=0;int k;print(label);
@@ -41,8 +41,8 @@ static int prompt(const char *label,char *out,uint8_t capacity,uint8_t mode){
     }
 }
 static void pause_(void){print("\r\nENTER / BREAK ...");while(1){int k=key_wait();if(k==13||k==KEY_BREAK||k==KEY_MENU)break;}}
-static void status(const char *s){print("\r\n\033[1;33m");print(s);print("\033[0m\r\n");}
-static int read_book(const char *file){
+static void status(const char *s) NEXT_FASTCALL {print("\r\n\033[1;33m");print(s);print("\033[0m\r\n");}
+static int read_book(const char *file) NEXT_FASTCALL {
     uint8_t f=esx_f_open(file,ESX_MODE_READ|ESX_MODE_OPEN_EXIST),n,i;
     char magic[4];
     if(f==255)return 0;
@@ -76,10 +76,10 @@ static int save_book(void){
     }
     return 1;
 }
-static unsigned parse_port(const char *s){
+static unsigned parse_port(const char *s) NEXT_FASTCALL {
     unsigned long p=0;while(*s){if(*s<'0'||*s>'9')return 0;p=p*10+*s++-'0';if(p>65535)return 0;}return p;
 }
-static int get_entry(uint8_t kind){
+static int get_entry(uint8_t kind) NEXT_FASTCALL {
     uint8_t mode=kind==ENTRY_EDIT?PROMPT_EDIT:PROMPT_PLAIN;
     if(!mode)memset(&edit,0,sizeof(edit));
     if(kind!=ENTRY_DIRECT&&(!prompt("Name: ",edit.name,sizeof(edit.name),mode)||!edit.name[0]))return 0;
@@ -92,7 +92,7 @@ static int get_entry(uint8_t kind){
     if(!prompt("Mode: [T]elnet / [R]aw (T): ",number,sizeof(number),mode))return 0;
     edit.telnet=number[0]!='r'&&number[0]!='R';return 1;
 }
-static int dial(const Entry *e){
+static int dial(const Entry *e) NEXT_FASTCALL {
     status("Connecting via ESP...");
     if(esp_connect(e->host,e->port,e->telnet)){
         ansi_reset();return 1;
@@ -201,7 +201,7 @@ static void browse_text(void){
     while(history_key(k=key_wait())){}
     history_end();
 }
-static uint8_t session_menu(uint8_t direct){
+static uint8_t session_menu(uint8_t direct) NEXT_FASTCALL {
     uint8_t *echo=direct?&direct_echo:&local_echo;
     int k;
     for(;;){
@@ -223,7 +223,7 @@ static uint8_t session_menu(uint8_t direct){
         }
     }
 }
-static void terminal(uint8_t direct){
+static void terminal(uint8_t direct) NEXT_FASTCALL {
     uint8_t *echo=direct?&direct_echo:&local_echo;
     int c,k;uint8_t zstate=0,viewing=0;
     static const uint8_t zstart[]={24,'B','0','0'};
@@ -236,10 +236,10 @@ static void terminal(uint8_t direct){
                 if(++zstate>sizeof(zstart)){
                     zstate=0;ansi_cursor(0);
                     status("ZMODEM download...");
-                    status(zmodem_receive()?"Transfer complete.":"Transfer failed / cancelled.");
+                    status(zmodem_receive()?"Transfer complete.":"Transfer failed / cancelled.");pause_();
                 }
             }else{
-                unsigned i;for(i=1;i<zstate;i++)ansi_receive(zstart[i-1]);zstate=0;
+                uint8_t i;for(i=1;i<zstate;i++)ansi_receive(zstart[i-1]);zstate=0;
                 /* Display ordinary ZPAD characters immediately, and recognize
                    the initiation after one or more pads (with or without parity). */
                 if((c&127)=='*'){zstate=1;last_z=ticks();}
@@ -247,7 +247,7 @@ static void terminal(uint8_t direct){
             }
         }
         /* A TCP packet boundary can split the initiation over several frames. */
-        if(zstate&&(uint16_t)(ticks()-last_z)>100){unsigned i;for(i=1;i<zstate;i++)ansi_receive(zstart[i-1]);zstate=0;}
+        if(zstate&&(uint16_t)(ticks()-last_z)>100){uint8_t i;for(i=1;i<zstate;i++)ansi_receive(zstart[i-1]);zstate=0;}
         if(!direct&&!connected){if(net_pending())continue;break;}
         k=key_poll();
         if(viewing){

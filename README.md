@@ -65,9 +65,9 @@ The transfer screen shows the current handshake attempt while waiting for the XM
 
 XMODEM requires you to enter the output filename manually. The final block may contain 0x1A padding because XMODEM does not communicate the original file length. ZMODEM communicates the filename and file size, supports CRC-16 and CRC-32 verification during downloads, and supports retrying from a requested position within the same transfer. Uploads use compatible CRC-16 framing.
 
-During a ZMODEM download, NextTerm displays the current filename, a live progress bar with received and total bytes, and a second bar showing cumulative batch progress and completed file count. If the sender omits the total batch size or file count, the corresponding total is shown as `?`.
+During a ZMODEM download, NextTerm displays the current filename, a live progress bar with received and total bytes, and a second bar showing cumulative batch progress and completed file count. If the sender omits the total batch size or file count, the corresponding total is shown as `?`. NextTerm waits for ENTER or BREAK after an automatic transfer so the BBS cannot immediately clear the result.
 
-Existing files are protected from overwriting. Cancelled transfers remove incomplete files. ZMODEM downloads accept plain filenames and reject paths and remote commands.
+Existing files are protected from overwriting. If a ZMODEM filename already exists, NextTerm downloads to a new name such as `01-FILE.NEX`. Cancelled transfers remove incomplete files. ZMODEM downloads accept plain filenames and reject paths and remote commands.
 
 ## Text buffer and status bar
 
@@ -76,7 +76,7 @@ The **512 KiB (524,288-byte)** buffer automatically captures received text and v
 Options **H**, **S** and **X** are available from the main menu and the online EDIT menu.
 
 - **H** View text history. Reception continues in the background.
-- **S** Save the current contents to a `.TXT` file on the SD card. The `.txt` extension is added automatically when omitted. During a ZMODEM download, NextTerm displays the current filename, a live progress bar with received and total bytes, and a second bar showing cumulative batch progress and completed file count. If the sender omits the total batch size or file count, the corresponding total is shown as `?`.
+- **S** Save the current contents to a `.TXT` file on the SD card. The `.txt` extension is added automatically when omitted.
 
 Existing files are protected from overwriting.
 - **X** Clear the buffer after confirmation. Capture resumes automatically with the next received text.
