@@ -250,7 +250,7 @@ void video_view_line(uint8_t row,const char *text){
     video_line(10,row,text,video_attr(0x16d,0,0));
 }
 void video_status_line(const char *text) NEXT_FASTCALL{
-    uint8_t a=video_attr(0,0x1ff,0);
+    uint8_t a=video_attr(BAR_INK,BAR_PAPER,0);
     video_line(14,SCREEN_ROWS-1,text,a);
     video_line(10,SCREEN_ROWS-1,text,a);
     if(backup_active)video_line(15,SCREEN_ROWS-1,text,a);

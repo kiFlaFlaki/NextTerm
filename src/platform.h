@@ -10,6 +10,8 @@
 #define COLS 80
 #define ROWS 30
 #define SCREEN_ROWS 32
+#define BAR_INK 0x1ff
+#define BAR_PAPER 0x013
 #define KEY_MENU 256
 #define KEY_UP 257
 #define KEY_DOWN 258

@@ -60,7 +60,7 @@ void draw_main_menu(void){
     static const uint8_t rows[]={5,6,7,8,13,14,15,28};
     static const char hotkeys[]="CPATHSXW";
     uint8_t i,a,cyan=bank_color(0x03f,0),white=bank_color(0x1ff,0);
-    uint8_t gold=bank_color(0x1f9,0),bar=bank_color(0x1ff,0x013);
+    uint8_t gold=bank_color(0x1f9,0),bar=bank_color(BAR_INK,BAR_PAPER);
     uint8_t key=bank_color(0,0x03f),buffer=bank_color(0,0x0f4);
     video_fill(0,COLS,' ',bar);
     label(0,bar,"NextTerm v1.00");
