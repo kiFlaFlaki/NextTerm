@@ -25,9 +25,10 @@ static void monitor(void){
         video_cell(p,219,rim);
         video_fill(p+1,21,' ',screen);
         video_cell(p+22,219,rim);
-        video_cell(p+23,221,shade);
     }
     video_fill(AT(13,48),23,219,rim);
+    /* Continue the right shadow past the lower bezel to the bottom shadow. */
+    for(i=5;i<=13;i++)video_cell(AT(i,71),219,shade);
     video_fill(AT(14,49),23,223,shade);
     video_fill(AT(14,56),7,219,shade);
     video_fill(AT(15,52),15,223,rim);
