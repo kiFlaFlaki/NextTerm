@@ -202,19 +202,22 @@ static void browse_text(void){
     while(history_key(k=key_wait())){}
     history_end();
 }
-uint8_t atari;
+uint8_t encoding_mode;
+static void next_encoding(void){
+    if(++encoding_mode>PETSCII_MODE)encoding_mode=ANSI_MODE;
+}
 static void encoding_menu(void){
-    print(atari?"[T] Encoding: ATASCII 40x24\r\n":"[T] Encoding: ANSI / CP437\r\n");
+    print(encoding_mode==PETSCII_MODE?"[T] Encoding: PETSCII 40x25\r\n":encoding_mode?"[T] Encoding: ATASCII 40x24\r\n":"[T] Encoding: ANSI / CP437\r\n");
 }
 static void set_encoding(void){
     ansi_reset();
-    if(atari){
+    if(encoding_mode==ATASCII_MODE){
         /* PAL reference screen: RGB (3,88,106) and (78,176,192), rounded to RGB333. */
         const uint16_t paper=0x013,ink=0x0ad;
         at_normal=video_attr(ink,paper,0);
         at_inverse=video_attr(paper,ink,0);
     }
-    bank_action(atari?ATARI_FONT:ANSI_FONT);
+    bank_action(ANSI_FONT+encoding_mode);
 }
 static uint8_t session_menu(uint8_t direct) NEXT_FASTCALL {
     uint8_t *echo=direct?&direct_echo:&local_echo;
@@ -245,11 +248,11 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
     int c,k;uint8_t zstate=0,viewing=0;
     static const uint8_t zstart[]={24,'B','0','0'};
     uint16_t last_cursor=0,last_z=0;uint8_t cursor=1;
-    if(atari&&!direct)set_encoding();
+    if(encoding_mode&&!direct)set_encoding();
     while(direct||connected||net_pending()){
         uint8_t budget=128;
         while(budget--&&(c=net_get())>=0){
-            if(atari&&!direct){bank_action(c);continue;}
+            if(encoding_mode&&!direct){bank_action(c);continue;}
             if(zstate&&c==zstart[zstate-1]){
                 last_z=ticks();
                 if(++zstate>sizeof(zstart)){
@@ -276,11 +279,11 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
             if(k==KEY_PAGE_UP)history_key(k);
         }else if(k==KEY_MENU){
             uint8_t exit_terminal;
-            if(atari&&!direct){bank_action(CURSOR_OFF);bank_action(SUSPEND_KEYS);}
+            if(encoding_mode&&!direct){bank_action(CURSOR_OFF);bank_action(SUSPEND_KEYS);}
             ansi_cursor(0);ansi_menu_enter();exit_terminal=session_menu(direct);ansi_menu_exit();
             if(exit_terminal==1)break;
-            if(atari&&!direct)bank_action(RESUME_KEYS);
-            if(exit_terminal==3){zstate=0;atari^=1;set_encoding();net_resize();}
+            if(encoding_mode&&!direct)bank_action(RESUME_KEYS);
+            if(exit_terminal==3){zstate=0;next_encoding();set_encoding();net_resize();}
             if(exit_terminal==2){history_begin();viewing=1;}
         }else if(k==KEY_BREAK){
             if(direct){
@@ -288,7 +291,7 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
                 net_direct_begin();status("+++ sent");
             }else net_put(3);
         }else if(k){
-            if(atari&&!direct){
+            if(encoding_mode&&!direct){
                 k=bank_action(AT_KEY+k);
                 if(k<256){net_put(k);if(*echo)bank_action(k);}
                 continue;
@@ -302,16 +305,16 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
         }
         if((uint16_t)(ticks()-last_cursor)>=25){
             last_cursor=ticks();cursor^=1;
-            if(atari&&!direct)bank_action(CURSOR_OFF+cursor);
+            if(encoding_mode&&!direct)bank_action(CURSOR_OFF+cursor);
             else{video_blink(cursor);ansi_cursor(cursor);}
         }
     }
     if(viewing)history_end();
     if(!direct){
-        if(atari)bank_action(CURSOR_OFF);
+        if(encoding_mode)bank_action(CURSOR_OFF);
         else ansi_cursor(0);
         wait_for_menu_key();
-        if(atari)bank_action(ANSI_FONT);
+        if(encoding_mode)bank_action(ANSI_FONT);
     }
 }
 void main(void){
@@ -331,7 +334,7 @@ void main(void){
               "CAPS+SYMBOL+letter  Ctrl-letter\r\n"
               "BREAK   Ctrl-C / cancel\r\n\r\n");
         k=key_wait();
-        if(k=='t'||k=='T')atari^=1;
+        if(k=='t'||k=='T')next_encoding();
         else if(k=='w'||k=='W')wifi();
         else if(k=='p'||k=='P')directory();
         else if(k=='h'||k=='H'||k==KEY_PAGE_UP||k==KEY_PAGE_DOWN)browse_text();

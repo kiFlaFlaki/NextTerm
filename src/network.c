@@ -4,7 +4,7 @@
 #include "format.h"
 #include <intrinsic.h>
 uint8_t connected;
-extern uint8_t atari;
+#include "atascii.h"
 static uint8_t telnet_mode,tn_state,tn_cmd,tn_opt,tn_sub,packet_raw;
 static uint8_t tn_local[8],tn_remote[8];
 static uint8_t direct,manual_connected,notice_len,direct_len;
@@ -147,7 +147,7 @@ uint8_t net_pending(void){return queue_head!=queue_tail;}
 const char *net_connected_site(void){return connected_site;}
 const char *net_encoding(void){
     if(direct)return "ASCII";
-    return atari?"ATASCII":"ANSI";
+    return encoding_mode==PETSCII_MODE?"PETSCII":encoding_mode?"ATASCII":"ANSI";
 }
 /* Remember the quoted remote host of a manually entered AT+CIPSTART. */
 void net_direct_input(uint8_t c){
@@ -233,7 +233,7 @@ static int opt_index(uint8_t opt) {
 void net_resize(void) {
     if(!telnet_mode||!tn_local[4])return;
     net_raw_put(255);net_raw_put(250);net_raw_put(31);
-    net_raw_put(0);net_raw_put(atari?40:COLS);net_raw_put(0);net_raw_put(atari?24:ROWS);
+    net_raw_put(0);net_raw_put(encoding_mode?40:COLS);net_raw_put(0);net_raw_put(encoding_mode==PETSCII_MODE?25:encoding_mode?24:ROWS);
     net_raw_put(255);net_raw_put(240);
 }
 static void negotiate(uint8_t opt) {
@@ -271,7 +271,7 @@ int net_get(void) {
                 if(c==240) {
                     if(tn_opt==24&&tn_sub) {
                         net_raw_put(255);net_raw_put(250);net_raw_put(24);net_raw_put(0);
-                        net_text("XTERM");net_raw_put(255);net_raw_put(240);
+                        net_text(encoding_mode==PETSCII_MODE?"C64":"XTERM");net_raw_put(255);net_raw_put(240);
                     }
                     tn_state=0;
                 } else tn_state=4;

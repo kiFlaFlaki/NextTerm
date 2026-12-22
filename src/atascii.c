@@ -6,7 +6,25 @@
 #pragma codeseg PAGE_21
 #pragma constseg PAGE_21
 static uint8_t last_key,caps_lock,inverse_key;
-static uint8_t atari_keys;
+static void ay_write(uint8_t reg,uint8_t value) {
+    z80_outp(0xfffd,reg);
+    z80_outp(0xbffd,value);
+}
+static void play_bell(void) {
+    uint8_t mixer;
+    z80_outp(0xfffd,0xff); /* AY 1, both stereo outputs. */
+    z80_outp(0xfffd,7);
+    mixer=z80_inp(0xfffd);
+    ay_write(7,(mixer&0xfe)|8); /* Channel A tone on, noise off. */
+    ay_write(0,110);
+    ay_write(1,0);
+    ay_write(11,0);
+    ay_write(12,3);
+    ay_write(8,0x10); /* Hardware envelope controls amplitude. */
+    ay_write(13,0);   /* One descending envelope, then silence. */
+}
+static uint8_t wide_keys,pet,lower;
+
 /* The dedicated Next keys are read separately from the 8x5 matrix. */
 static int raw_key(void) {
     static const uint8_t normal[]=" zxcvasdfgqwert1234509876poiuy\rlkjh  mnb";
@@ -37,7 +55,9 @@ static int raw_key(void) {
     bits[0]&=30; bits[7]&=29;
     for(i=0;i<8;i++) for(j=0;j<5;j++) if(bits[i]&(1<<j)) {
         c=normal[i*5+j];
-        if(cs&&ss&&atari_keys){
+        if(cs&&ss&&wide_keys){
+            if(pet&&c>='0'&&c<='9')return 350+c-'0';
+            if(pet&&c==32)return 340;
             /* Distinguish Ctrl-H/I/M graphics from DELETE, TAB and ENTER. */
             if(c>='a'&&c<='z')return 300+c-'a'+1;
             if(c=='0')return 300;
@@ -99,23 +119,26 @@ static void clear_field(void){
 
 /* MMU2 temporarily exposes bank 5's glyphs. Leave the underlined space
    intact for the white separator. A space uses the ordinary blank tile. */
-static void font_setup(uint8_t atari){
+#include "petscii_font.h"
+static void font_setup(uint8_t wide_mode){
     uint8_t saved=reg_read(0x52),row,bits;
     unsigned c;
-    for(c=0;c<(atari?128:256);c++){
+    for(c=0;c<(wide_mode?128:256);c++){
         uint8_t *base=(uint8_t*)0x5000+c*8;
         uint8_t *dest=base+2048;
         const uint8_t *src=base;
-        if(atari){
+        if(wide_mode){
             if(c==32)continue;
-            if(c<32)src=graphics[c];
+            if(pet){
+                src=pet_bitmap(pet_glyph(c,lower));
+            }else if(c<32)src=graphics[c];
             else if(c==96)src=graphics[32];
             else if(c>=123)src=graphics[c-90];
         }
         intrinsic_di();reg_write(0x52,11);
         for(row=0;row<8;row++){
             bits=src[row];
-            if(atari){
+            if(wide_mode){
                 dest[row]=wide[bits>>4];
                 dest[1024+row]=wide[bits&15];
             }else dest[row]=row==7?255:bits;
@@ -177,7 +200,7 @@ static void receive(uint8_t c){
         }
         video_fill(c==156?FIELD_LAST:p,80,' ',at_normal);return;
     case 158:case 159:tabs[x]=c==159;return;
-    case 253:terminal_bell();return;
+    case 253:play_bell();return;
     case 254:case 255:
         if(remaining){
             if(c==254)video_move(p,p+2,remaining);
@@ -200,22 +223,28 @@ static void receive(uint8_t c){
     if(++x==40)advance_line();
 }
 
+#include "petscii.h"
 int bank_dispatch(int action) NEXT_FASTCALL {
     static const uint8_t arrows[]={28,29,30,31};
     uint8_t i;
     if(action==READ_KEY)return raw_key();
-    if(action==ATARI_FONT||action==ANSI_FONT){
-        atari_keys=action==ATARI_FONT;
+    if(action==BELL){play_bell();return 0;}
+    if(action>=ANSI_FONT&&action<=PET_FONT){
+        wide_keys=action!=ANSI_FONT;pet=action==PET_FONT;lower=0;
         inverse_key=0;
         x=y=quoted=cursor=0;
         for(i=0;i<40;i++)tabs[i]=(i%8)==0;
-        font_setup(action==ATARI_FONT);
-        if(atari_keys)clear_field();
-    }else if(action==SUSPEND_KEYS)atari_keys=0;
-    else if(action==RESUME_KEYS)atari_keys=1;
-    else if(action==CURSOR_ON||action==CURSOR_OFF)show_cursor(action==CURSOR_ON);
+        font_setup(wide_keys);
+        if(pet){pet_init();return 0;}
+        if(wide_keys)clear_field();
+    }else if(action==SUSPEND_KEYS)wide_keys=0;
+    else if(action==RESUME_KEYS)wide_keys=1;
+    else if(action==CURSOR_ON||action==CURSOR_OFF){
+        if(pet)pet_cursor(action==CURSOR_ON);else show_cursor(action==CURSOR_ON);
+    }
     else if(action>=AT_KEY){
         action-=AT_KEY;
+        if(pet)return pet_key(action);
         if(action>=KEY_UP&&action<=KEY_RIGHT)return arrows[action-KEY_UP];
         if(action==13)return 155;
         if(action==8)return 126;
@@ -228,6 +257,7 @@ int bank_dispatch(int action) NEXT_FASTCALL {
         if(action>=300&&action<=326)return (action-300)|inverse_key;
         if(action>=32&&action<125)return action|inverse_key;
         return action;
-    }else receive(action);
+    }else if(pet)pet_receive(action);
+    else receive(action);
     return 0;
 }

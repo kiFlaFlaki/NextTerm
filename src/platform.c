@@ -47,23 +47,7 @@ void hardware_init(void) {
     z80_outp(0x163b,0x18);
     uart_reset_rx();
 }
-static void ay_write(uint8_t reg,uint8_t value) {
-    z80_outp(0xfffd,reg);
-    z80_outp(0xbffd,value);
-}
-void terminal_bell(void) {
-    uint8_t mixer;
-    z80_outp(0xfffd,0xff); /* AY 1, both stereo outputs. */
-    z80_outp(0xfffd,7);
-    mixer=z80_inp(0xfffd);
-    ay_write(7,(mixer&0xfe)|8); /* Channel A tone on, noise off. */
-    ay_write(0,110);
-    ay_write(1,0);
-    ay_write(11,0);
-    ay_write(12,3);
-    ay_write(8,0x10); /* Hardware envelope controls amplitude. */
-    ay_write(13,0);   /* One descending envelope, then silence. */
-}
+void terminal_bell(void){bank_action(BELL);}
 void uart_put(uint8_t c) NEXT_FASTCALL {
     while(z80_inp(0x133b)&2) uart_pump();
     z80_outp(0x133b,c);
@@ -73,10 +57,19 @@ void uart_text(const char *s) NEXT_FASTCALL {
 }
 /* Page 21 shares MMU3 with the phonebook, font and ESP send buffer.
    Restore the application page before calling network or DOS routines. */
+static uint8_t app_page;
+/* The palette tables live on the application page, outside PAGE_21. */
+uint8_t bank_color(uint16_t fg,uint16_t bg){
+    uint8_t attr;
+    reg_write(0x53,app_page);
+    attr=video_attr(fg,bg,0);
+    reg_write(0x53,21);
+    return attr;
+}
 int bank_action(int action) NEXT_FASTCALL {
     uint8_t saved=reg_read(0x53);
     int result;
-    reg_write(0x53,21);
+    app_page=saved;reg_write(0x53,21);
     result=bank_dispatch(action);
     reg_write(0x53,saved);
     return result;

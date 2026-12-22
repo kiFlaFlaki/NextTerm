@@ -1,6 +1,6 @@
 # NextTerm for ZX Spectrum Next
 
-**NextTerm** is a BBS terminal for the ZX Spectrum Next and its built-in ESP Wi-Fi module. It provides an 80-column ANSI/CP437 display, 40-column ATASCII graphics, an editable phonebook, a direct AT terminal, XMODEM and ZMODEM transfers, and a 512 KiB text buffer with TXT export and scrollback.
+**NextTerm** is a BBS terminal for the ZX Spectrum Next and its built-in ESP Wi-Fi module. It provides an 80-column ANSI/CP437 display, 40-column ATASCII and C64 PETSCII graphics, an editable phonebook, a direct AT terminal, XMODEM and ZMODEM transfers, and a 512 KiB text buffer with TXT export and scrollback.
 
 [Download NextTerm.nex](NextTerm.nex?raw=true) and launch it from the NextZXOS browser.
 
@@ -35,9 +35,11 @@ Next core 3.1.5 or later is required for the dedicated keyboard keys. The ESP mu
 
 The online menu lets you toggle local echo, open the file transfer menu or disconnect. Returning to the terminal restores the previous screen contents and cursor position.
 
-## ATASCII
+## Terminal encoding
 
-Press **T** in the main menu before dialing an Atari BBS. The encoding line shows the current selection. **EDIT → T** switches encoding during a connection and clears the live screen. The selection applies to subsequent calls until changed or NextTerm restarts. ANSI/CP437 is the startup default. Direct AT commands and local menus use the standard display.
+Press **T** in the main menu to cycle through ANSI/CP437, ATASCII and PETSCII. The encoding line shows the current selection. **EDIT → T** switches encoding during a connection and clears the live screen. The selection applies to subsequent calls until changed or NextTerm restarts. ANSI/CP437 is the startup default. Direct AT commands and local menus use the standard display.
+
+## ATASCII
 
 ATASCII uses 40 × 24 double-width cells with light cyan text on a blue-green background and black borders above and below. The colors match a PAL Atari reference screen as closely as the Next’s RGB333 palette allows. Inverse video swaps the two colors. It supports the Atari graphics set, inverse video, escaped control glyphs, cursor movement, tab stops, screen clearing, line and character editing, and the buzzer. Select ATASCII on the BBS as well. Choose Raw for a plain TCP server or Telnet for a Telnet server.
 
@@ -55,6 +57,27 @@ ATASCII uses 40 × 24 double-width cells with light cyan text on a blue-green ba
 | CAPS SHIFT + SYMBOL SHIFT + 5 | Tab |
 
 Scrollback and TXT export retain plain text with approximate symbols for graphics. Use **EDIT → F** for binary transfers in ATASCII mode. Automatic ZMODEM detection runs in ANSI mode.
+
+## PETSCII
+
+Press **T** twice from ANSI to select **PETSCII 40×25** before connecting. Select Commodore 64 or PETSCII on the BBS. Use Raw for a plain TCP port or Telnet for a Telnet port. NextTerm advertises C64 and 40×25 when the Telnet server requests the terminal type and dimensions.
+
+The display starts in uppercase/graphics mode with light blue lettering on C64 blue. It supports the 16 text colors, reverse video, suits, line drawing, blocks, shading, cursor controls, HOME, clear, insert, delete and BEL. The BBS can change the whole screen to mixed case with byte 14 and restore uppercase/graphics with byte 142. The glyphs are hand-drawn approximations. The blue text color matches the background, as on a C64.
+
+| Next key | PETSCII output |
+|---|---|
+| A–Z | Uppercase letters in graphics mode, lowercase in mixed case |
+| CAPS SHIFT + letter | Shifted graphics or uppercase in mixed case |
+| ENTER / DELETE | RETURN (13) / DEL (20) |
+| Arrows | C64 cursor movement |
+| CAPS SHIFT + SYMBOL SHIFT + letter | Commodore-key graphics |
+| CAPS SHIFT + SYMBOL SHIFT + 1–8 | Black, white, red, cyan, purple, green, blue, yellow |
+| CAPS SHIFT + SYMBOL SHIFT + 9 / 0 | Reverse on / off |
+| CAPS SHIFT + SYMBOL SHIFT + SPACE | Toggle the alternate number shortcuts locally |
+| Alternate 1–8 with both shifts | Orange, brown, light red, dark gray, gray, light green, light blue, light gray |
+| Alternate 9 / 0 with both shifts | Send mixed-case / uppercase-graphics mode |
+
+Key commands are sent to the BBS. Use **EDIT → E** for local echo if the remote end does not echo them. Scrollback and TXT exports keep readable text and approximate graphics. Start transfers manually with **EDIT → F**.
 
 ## Direct ESP / AT terminal
 
@@ -106,7 +129,7 @@ Existing files are protected from overwriting.
 
 **TRUE VIDEO / Page Up** and **INV VIDEO / Page Down** scroll by one page. In the history viewer, the up/down arrows scroll one line at a time. EDIT, ESC, BREAK or ENTER returns to the live screen.
 
-The bottom status bar displays CONNECTED or OFFLINE, the connected hostname (including manual AT+CIPSTART connections), connection duration, the selected emulation (ANSI or ATASCII, with ASCII shown in direct AT mode), the HISTORY indicator while browsing and the time from the NextZXOS RTC. The connection timer and clock advance every second using system frames (50/60 Hz), with the clock synchronized to the RTC. Long hostnames are shortened with a `~` so that all fields fit. If the RTC is unavailable, the clock displays `--:--:--`. Direct AT mode recognizes the CONNECT and CLOSED notifications from the ESP.
+The bottom status bar displays CONNECTED or OFFLINE, the connected hostname (including manual AT+CIPSTART connections), connection duration, the selected emulation (ANSI, ATASCII or PETSCII, with ASCII shown in direct AT mode), the HISTORY indicator while browsing and the time from the NextZXOS RTC. The connection timer and clock advance every second using system frames (50/60 Hz), with the clock synchronized to the RTC. Long hostnames are shortened with a `~` so that all fields fit. If the RTC is unavailable, the clock displays `--:--:--`. Direct AT mode recognizes the CONNECT and CLOSED notifications from the ESP.
 
 ## ANSI display
 
@@ -134,9 +157,12 @@ make
 
 The output is `NextTerm.nex`. The main source code is in `src/`. NextTerm executes at address 0x8000, uses bank 5 for auxiliary data, bank 7 for the main display and the hardware tilemap palette. Glyphs are loaded from NEX bank 21 at startup.
 
-On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Banks 10 and 11 are used with Layer 2 disabled. Bank 10 contains the ZMODEM metadata parser, keyboard scanner and ATASCII renderer and bank 11 holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
+On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 KiB UART receive buffer uses banks 80–111. On a 1 MB Next, the text buffer uses banks 16–47 and the 64 KiB UART receive buffer uses banks 12–15. Banks 10 and 11 are used with Layer 2 disabled. Bank 10 contains the ZMODEM metadata parser, keyboard scanner and ATASCII and PETSCII renderers and bank 11 holds incoming TCP data during AT send operations. Sustained high-speed reception may overflow the smaller UART buffer on 1 MB models.
 
 ## Technical references
+
+- [PETSCII code charts](https://en.wikipedia.org/wiki/PETSCII)
+- [C64 character sets and control codes](https://style64.org/petscii/)
 
 - [ATASCII characters and control codes](https://en.wikipedia.org/wiki/ATASCII)
 
@@ -147,6 +173,8 @@ On a 2 MB Next, the 512 KiB text buffer uses 16 KiB banks 48–79, and the 512 K
 - [font8x8, public domain](https://github.com/dhepper/font8x8), Daniel Hepper, Marcel Sondaar and IBM VGA font.
 
 ## Testing
+
+Run the PETSCII host checks with `cc -std=c99 -Isrc tests/petscii.c -o /tmp/pet && /tmp/pet`. These cover screen code mapping, character sets, editing, scroll bounds, keyboard translation and color shortcuts.
 
 - z88dk 2.4 successfully generates a NEX V1.1 file with entry address 0x8000 and four loaded 16 KiB banks, including the bitmap font and the ZMODEM metadata parser.
 - JNEXT 1.5.19 tests verified the rendered NEX screen, punctuation, DELETE/Backspace, Wi-Fi join through the emulated ESP module, and adding, reading and deleting phonebook entries using emulated esxDOS. The EXTEND and CAPS SHIFT + 9 shortcuts were verified to produce ASCII 27.
