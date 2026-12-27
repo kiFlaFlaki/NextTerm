@@ -217,3 +217,7 @@ The 512 KiB version was tested by filling the buffer with 557,600 bytes and savi
 ## Audible BEL
 
 A received ANSI BEL (ASCII 7, Ctrl-G) plays a short AY tone at approximately 1 kHz. The hardware sound envelope automatically fades the tone while reception and rendering continue. BEL at the end of an OSC sequence terminates the command. JNEXT testing measured a 996 Hz AY tone that faded automatically.
+
+## License
+
+NextTerm is released under the [MIT License](LICENSE). The [font8x8](https://github.com/dhepper/font8x8) glyphs are in the public domain.
