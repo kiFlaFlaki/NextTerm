@@ -64,7 +64,7 @@ void draw_main_menu(void){
     uint8_t gold=bank_color(0x1f9,0),bar=bank_color(BAR_INK,BAR_PAPER);
     uint8_t key=bank_color(0,0x03f),buffer=bank_color(0,0x0f4);
     video_fill(0,COLS,' ',bar);
-    label(0,bar,"NextTerm v1.01");
+    label(0,bar,"NextTerm v1.02");
     label(COLS-10,bar,"kiFla 2026");
     rule(AT(3,3),34,cyan," TERMINAL ");
     rule(AT(11,3),34,bank_color(0x0f4,0)," TEXT BUFFER ");
