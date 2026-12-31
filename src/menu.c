@@ -38,7 +38,7 @@ static void monitor(void){
         uint8_t dx=i<3?i:4-i;
         video_fill(AT(6+i,51+dx),2,219,screen);
     }
-    video_fill(AT(10,57),5,220,screen);
+    video_fill(AT(10,55),5,220,screen);
     for(i=0;i<4;i++){
         uint8_t a=bank_color(stripe[i],0x00a),j;
         for(j=0;j<3;j++)video_fill(AT(10+j,62+i*2-j),2,219,a);
