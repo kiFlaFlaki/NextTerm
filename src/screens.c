@@ -18,12 +18,12 @@ static void field(unsigned pos,uint8_t attr,const char *s,uint8_t width){
         s++;width--;
     }
 }
-static void action(uint8_t col,char key,const char *label,uint16_t color){
-    unsigned p=AT(28,col);
+static void action_at(unsigned p,char key,const char *label,uint16_t color){
     uint8_t a=video_attr(0,color,0);
     video_fill(p,3,' ',a);video_cell(p+1,key,a);
     text_at(p+4,video_attr(0x1ff,0,0),label);
 }
+#define action(col,key,label,color) action_at(AT(28,col),key,label,color)
 static uint8_t header(const char *title){
     uint8_t bar=video_attr(BAR_INK,BAR_PAPER,0);
     video_fill(0,COLS,' ',bar);
@@ -167,6 +167,7 @@ static void session_key(unsigned pos,char key,const char *label,uint16_t color){
 }
 
 void draw_session(uint8_t direct,uint8_t echo){
+    uint8_t shortcuts=direct?16:17;
     static const char *const keys[]={"EDIT / BREAK","TRUE VIDEO","INV VIDEO","DELETE","CAPS SHIFT + UP / DOWN","CAPS SHIFT + 3 / 4"};
     static const char *const hints[]={"Return to terminal","Scroll up one page","Scroll down one page","Backspace"};
     uint8_t cyan=video_attr(0x03f,0,0),green=video_attr(0x0f4,0,0);
@@ -201,18 +202,18 @@ void draw_session(uint8_t direct,uint8_t echo){
         format_text(format_number(size,used>>10,0)," / 512 KB");
         text_at(AT(13,60),gold,size);
     }
-    video_fill(AT(16,3),74,196,cyan);
-    text_at(AT(16,5),cyan," KEYBOARD SHORTCUTS ");
+    video_fill(AT(shortcuts,3),74,196,cyan);
+    text_at(AT(shortcuts,5),cyan," KEYBOARD SHORTCUTS ");
     for(i=0;i<6;i++){
-        unsigned pos=AT(18+i,3);
+        unsigned pos=AT(shortcuts+2+i,3);
         uint16_t bg=i&1?0x001:0x00a;
         uint8_t white=video_attr(0x1ff,bg,0);
         video_fill(pos,74,' ',white);
         text_at(pos+4,video_attr(0x0ef,bg,0),keys[i]);
         text_at(pos+38,white,i<4?hints[i]:direct||encoding_mode?"History page up / down":"BBS Page Up / Down");
     }
-    if(uart_rx_error)text_at(AT(24,4),gold,"UART RX: FIFO full / error.");
-    video_fill(AT(26,3),74,196,cyan);
+    if(uart_rx_error)text_at(direct?AT(24,4):AT(15,42),gold,"UART RX: FIFO full / error.");
+    video_fill(AT(direct?26:25,3),74,196,cyan);
     if(direct)action(4,'Q',"Exit to main menu",0x1f9);
-    else action(4,'D',"Disconnect",0x19b);
+    else action_at(AT(27,4),'D',"Disconnect",0x19b);
 }
