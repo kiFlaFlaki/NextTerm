@@ -66,7 +66,7 @@ void status_update(void){
         if(waiting_for_menu_key)format_text(p," | Any key for menu");
         else if(view)format_text(p," HISTORY");
         len=strlen(status_text);prefix=online?9:7;
-        room=len+prefix+1<69?69-len-prefix-1:0;
+        room=len+prefix+1<68?68-len-prefix-1:0;
         if(online){site_len=strlen(site);if(site_len>room)site_len=room;}
         if(site_len)prefix+=site_len+1;
         memmove(status_text+prefix,status_text,len);
@@ -75,10 +75,11 @@ void status_update(void){
             status_text[9]=' ';memcpy(status_text+10,site,site_len);
             if(site[site_len])status_text[9+site_len]='~';
         }
-        if(prefix+len<70)memset(status_text+prefix+len,' ',70-prefix-len);
-        status_text[70]=bell_enabled?'B':' ';
-        if(clock_valid){status_text[71]=' ';format_time(status_text+72,wall);}
-        else strcpy(status_text+71," --:--:--");
+        if(prefix+len<69)memset(status_text+prefix+len,' ',69-prefix-len);
+        status_text[69]=bell_enabled?'B':' ';
+        status_text[70]=status_text[71]=' ';
+        if(clock_valid)format_time(status_text+72,wall);
+        else strcpy(status_text+72,"--:--:--");
     }
     /* Status-only C/O glyphs have one pixel of left padding. */
     status_text[0]=online?1:2;
