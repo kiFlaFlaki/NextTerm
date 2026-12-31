@@ -258,6 +258,7 @@ static uint8_t session_menu(uint8_t direct) NEXT_FASTCALL {
         k=key_wait();
         if(k>='A'&&k<='Z')k|=32;
         if(!direct&&k=='t')return 3;
+        if(!direct&&k=='b')bell_enabled^=1;
         if(k=='r'||k==KEY_MENU||k==KEY_BREAK)return 0;
         if(k=='h')return 2;
         if(k=='s'||k=='x'||k=='d')print("\033[17;1H\033[J\033[18;5H");

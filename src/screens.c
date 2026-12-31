@@ -186,6 +186,8 @@ void draw_session(uint8_t direct,uint8_t echo){
     if(!direct){
         session_key(AT(13,3),'T',"Encoding",0x03f);
         text_at(AT(13,26),video_attr(0x1f9,0x00a,0),net_encoding());
+        session_key(AT(15,3),'B',"BELL",0x03f);
+        text_at(AT(15,26),video_attr(0x1f9,0x00a,0),bell_enabled?"ON":"OFF");
     }
     session_key(AT(7,42),'H',"View text buffer",0x0f4);
     session_key(AT(9,42),'S',"Save text buffer",0x0f4);

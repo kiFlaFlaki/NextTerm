@@ -12,6 +12,7 @@ static void ay_write(uint8_t reg,uint8_t value) {
 }
 static void play_bell(void) {
     uint8_t mixer;
+    if(!bell_enabled)return;
     z80_outp(0xfffd,0xff); /* AY 1, both stereo outputs. */
     z80_outp(0xfffd,7);
     mixer=z80_inp(0xfffd);

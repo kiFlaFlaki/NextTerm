@@ -13,6 +13,7 @@ extern void video_repeat_pair(void *address,unsigned remaining_bytes);
 static __at (0x6d00) uint16_t colors[128][2];
 static __at (0x6f00) uint8_t blink_pair[128];
 static uint8_t blink_on=1, backup_active;
+uint8_t bell_enabled=1;
 static uint8_t color_count;
 static unsigned cursor_pos;
 static uint8_t cursor_attr,cursor_visible;

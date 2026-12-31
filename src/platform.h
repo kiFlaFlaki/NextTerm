@@ -26,6 +26,7 @@
 #define KEY_BBS_PAGE_UP 267
 #define KEY_BBS_PAGE_DOWN 268
 void hardware_init(void);
+extern uint8_t bell_enabled;
 void terminal_bell(void);
 #ifdef __SDCC
 void reg_write_packed(uint16_t pair) NEXT_FASTCALL;
