@@ -363,6 +363,7 @@ void main(void){
         bank_action(MAIN_MENU);
         k=key_wait();
         if(k=='t'||k=='T')next_encoding();
+        else if(k=='b'||k=='B')bell_enabled^=1;
         else if(k=='w'||k=='W')wifi();
         else if(k=='p'||k=='P')directory();
         else if(k=='h'||k=='H'||k==KEY_PAGE_UP||k==KEY_PAGE_DOWN||k==KEY_BBS_PAGE_UP||k==KEY_BBS_PAGE_DOWN)browse_text();

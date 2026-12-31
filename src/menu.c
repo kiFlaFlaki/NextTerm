@@ -47,7 +47,7 @@ static void monitor(void){
 
 void draw_main_menu(void){
     static const char *const items[]={
-        "Connect to host","Dialing directory","Direct ESP / AT terminal","Encoding",
+        "Connect to host","Dialing directory","Direct ESP / AT terminal","Encoding","Bell",
         "View text buffer","Save text buffer","Clear text buffer","Configure Wi-Fi"
     };
     static const char *const keys[]={
@@ -58,8 +58,8 @@ void draw_main_menu(void){
         "Open online menu","History page up / down","ANSI BBS Page Up / Down",
         "Backspace","Send ESC","Send Ctrl + letter","Send Ctrl-C / cancel"
     };
-    static const uint8_t rows[]={5,6,7,8,13,14,15,28};
-    static const char hotkeys[]="CPATHSXW";
+    static const uint8_t rows[]={5,6,7,8,9,13,14,15,28};
+    static const char hotkeys[]="CPATBHSXW";
     uint8_t i,a,cyan=bank_color(0x03f,0),white=bank_color(0x1ff,0);
     uint8_t gold=bank_color(0x1f9,0),bar=bank_color(BAR_INK,BAR_PAPER);
     uint8_t key=bank_color(0,0x03f),buffer=bank_color(0,0x0f4);
@@ -68,15 +68,16 @@ void draw_main_menu(void){
     label(COLS-10,bar,"kiFla 2026");
     rule(AT(3,3),34,cyan," TERMINAL ");
     rule(AT(11,3),34,bank_color(0x0f4,0)," TEXT BUFFER ");
-    for(i=0;i<8;i++){
+    for(i=0;i<sizeof(rows);i++){
         unsigned pos=AT(rows[i],4);
-        a=i<4?key:i<7?buffer:bank_color(0,0x1f9);
+        a=i<5?key:i<8?buffer:bank_color(0,0x1f9);
         video_fill(pos,3,' ',a);
         video_cell(pos+1,hotkeys[i],a);
         label(pos+5,white,items[i]);
     }
     label(AT(8,20),gold,encoding_mode==PETSCII_MODE?"PETSCII 40x25":
           encoding_mode==ATASCII_MODE?"ATASCII 40x24":"ANSI / CP437");
+    label(AT(9,20),gold,bell_enabled?"ON":"OFF");
     monitor();
     rule(AT(17,3),74,cyan," KEYBOARD SHORTCUTS ");
     for(i=0;i<7;i++){

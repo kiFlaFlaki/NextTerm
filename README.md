@@ -46,7 +46,7 @@ Next core 3.1.5 or later is required for the dedicated keyboard keys. The ESP mu
 | EXTEND (left of SPACE) or CAPS SHIFT + 9 | ESC (ASCII 27) |
 | BREAK | Ctrl-C in the terminal, cancel a menu or file transfer |
 
-**EDIT → B** toggles the terminal bell in ANSI, ATASCII and PETSCII. The bell starts **ON** each time you launch NextTerm and keeps its setting between connections. When the bell is on, two blank spaces separate the **B** from the clock.
+Press **B** on the main menu or **EDIT → B** while online to toggle the terminal bell in ANSI, ATASCII and PETSCII. Both menus share the same setting. The bell starts **ON** each time you launch NextTerm and keeps its setting between connections. When the bell is on, two blank spaces separate the **B** from the clock.
 
 The online menu lets you toggle local echo, open the file transfer menu or disconnect. Returning to the terminal restores the previous screen contents and cursor position.
 
