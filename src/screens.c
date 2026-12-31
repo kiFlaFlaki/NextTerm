@@ -18,12 +18,12 @@ static void field(unsigned pos,uint8_t attr,const char *s,uint8_t width){
         s++;width--;
     }
 }
-static void action_at(unsigned p,char key,const char *label,uint16_t color){
+static void action(uint8_t col,char key,const char *label,uint16_t color){
+    unsigned p=AT(28,col);
     uint8_t a=video_attr(0,color,0);
     video_fill(p,3,' ',a);video_cell(p+1,key,a);
     text_at(p+4,video_attr(0x1ff,0,0),label);
 }
-#define action(col,key,label,color) action_at(AT(28,col),key,label,color)
 static uint8_t header(const char *title){
     uint8_t bar=video_attr(BAR_INK,BAR_PAPER,0);
     video_fill(0,COLS,' ',bar);
@@ -167,7 +167,7 @@ static void session_key(unsigned pos,char key,const char *label,uint16_t color){
 }
 
 void draw_session(uint8_t direct,uint8_t echo){
-    uint8_t shortcuts=direct?16:17;
+    uint8_t offset=direct?0:COLS,shortcuts=direct?16:18;
     static const char *const keys[]={"EDIT / BREAK","TRUE VIDEO","INV VIDEO","DELETE","CAPS SHIFT + UP / DOWN","CAPS SHIFT + 3 / 4"};
     static const char *const hints[]={"Return to terminal","Scroll up one page","Scroll down one page","Backspace"};
     uint8_t cyan=video_attr(0x03f,0,0),green=video_attr(0x0f4,0,0);
@@ -176,31 +176,31 @@ void draw_session(uint8_t direct,uint8_t echo){
     uint32_t used=history_size();
     char size[20];
     header(direct?"DIRECT AT":"ONLINE");
-    text_at(AT(2,4),cyan,direct?"PORT":"HOST");
-    field(AT(2,11),video_attr(0x1ff,0,0),direct?"ESP UART":site,65);
-    video_fill(AT(5,3),35,196,cyan);
-    video_fill(AT(5,42),35,196,green);
-    text_at(AT(5,5),cyan," TERMINAL ");
-    text_at(AT(5,44),green," TEXT BUFFER ");
-    session_key(AT(7,3),'R',"Return to terminal",0x03f);
-    session_key(AT(9,3),'F',"File transfer",0x03f);
-    session_key(AT(11,3),'E',"Local echo",0x03f);
-    text_at(AT(11,26),video_attr(0x1f9,0x00a,0),echo?"ON":"OFF");
+    text_at(offset+AT(2,4),cyan,direct?"PORT":"HOST");
+    field(offset+AT(2,11),video_attr(0x1ff,0,0),direct?"ESP UART":site,65);
+    video_fill(offset+AT(5,3),35,196,cyan);
+    video_fill(offset+AT(5,42),35,196,green);
+    text_at(offset+AT(5,5),cyan," TERMINAL ");
+    text_at(offset+AT(5,44),green," TEXT BUFFER ");
+    session_key(offset+AT(7,3),'R',"Return to terminal",0x03f);
+    session_key(offset+AT(9,3),'F',"File transfer",0x03f);
+    session_key(offset+AT(11,3),'E',"Local echo",0x03f);
+    text_at(offset+AT(11,26),video_attr(0x1f9,0x00a,0),echo?"ON":"OFF");
     if(!direct){
-        session_key(AT(13,3),'T',"Encoding",0x03f);
-        text_at(AT(13,26),video_attr(0x1f9,0x00a,0),net_encoding());
-        session_key(AT(15,3),'B',"BELL",0x03f);
-        text_at(AT(15,26),video_attr(0x1f9,0x00a,0),bell_enabled?"ON":"OFF");
+        session_key(offset+AT(13,3),'T',"Encoding",0x03f);
+        text_at(offset+AT(13,26),video_attr(0x1f9,0x00a,0),net_encoding());
+        session_key(offset+AT(15,3),'B',"BELL",0x03f);
+        text_at(offset+AT(15,26),video_attr(0x1f9,0x00a,0),bell_enabled?"ON":"OFF");
     }
-    session_key(AT(7,42),'H',"View text buffer",0x0f4);
-    session_key(AT(9,42),'S',"Save text buffer",0x0f4);
-    session_key(AT(11,42),'X',"Clear text buffer",0x0f4);
-    video_fill(AT(13,42),16,176,video_attr(0x05c,0,0));
-    video_fill(AT(13,42),used>>15,219,green);
-    if(used&&used<1024)text_at(AT(13,60),gold,"<1 / 512 KB");
+    session_key(offset+AT(7,42),'H',"View text buffer",0x0f4);
+    session_key(offset+AT(9,42),'S',"Save text buffer",0x0f4);
+    session_key(offset+AT(11,42),'X',"Clear text buffer",0x0f4);
+    video_fill(offset+AT(13,42),16,176,video_attr(0x05c,0,0));
+    video_fill(offset+AT(13,42),used>>15,219,green);
+    if(used&&used<1024)text_at(offset+AT(13,60),gold,"<1 / 512 KB");
     else{
         format_text(format_number(size,used>>10,0)," / 512 KB");
-        text_at(AT(13,60),gold,size);
+        text_at(offset+AT(13,60),gold,size);
     }
     video_fill(AT(shortcuts,3),74,196,cyan);
     text_at(AT(shortcuts,5),cyan," KEYBOARD SHORTCUTS ");
@@ -212,8 +212,8 @@ void draw_session(uint8_t direct,uint8_t echo){
         text_at(pos+4,video_attr(0x0ef,bg,0),keys[i]);
         text_at(pos+38,white,i<4?hints[i]:direct||encoding_mode?"History page up / down":"BBS Page Up / Down");
     }
-    if(uart_rx_error)text_at(direct?AT(24,4):AT(15,42),gold,"UART RX: FIFO full / error.");
-    video_fill(AT(direct?26:25,3),74,196,cyan);
+    if(uart_rx_error)text_at(direct?AT(24,4):AT(16,42),gold,"UART RX: FIFO full / error.");
+    video_fill(AT(26,3),74,196,cyan);
     if(direct)action(4,'Q',"Exit to main menu",0x1f9);
-    else action_at(AT(27,4),'D',"Disconnect",0x19b);
+    else action(4,'D',"Disconnect",0x19b);
 }
