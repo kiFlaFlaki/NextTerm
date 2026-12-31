@@ -27,7 +27,7 @@ static void action_at(unsigned p,char key,const char *label,uint16_t color){
 static uint8_t header(const char *title){
     uint8_t bar=video_attr(BAR_INK,BAR_PAPER,0);
     video_fill(0,COLS,' ',bar);
-    text_at(0,bar,"NextTerm v1.00");
+    text_at(0,bar,"NextTerm v1.01");
     text_at((COLS-strlen(title))/2,bar,title);
     return bar;
 }
