@@ -14,7 +14,7 @@ Select an image to see it at full size.
 | **Online menu** | **File transfer** |
 | [![Online session with local echo, encoding and buffer usage](docs/screenshots/online.png)](docs/screenshots/online.png) | [![XMODEM and ZMODEM download and upload options](docs/screenshots/transfers.png)](docs/screenshots/transfers.png) |
 
-These JNEXT captures use sample data. The main and online menus were captured before the [Page Up and Page Down shortcuts](#keyboard) were added.
+These previews use the NextTerm v1.02 menu code and font with sample data. The dialing directory shows 12 example entries. The [downloadable phonebook](NEXTTERM.DIR?raw=true) contains five BBS entries.
 
 ## Getting started
 
