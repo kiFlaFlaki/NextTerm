@@ -1,6 +1,7 @@
 #include "platform.h"
 #include "network.h"
 #include "history.h"
+#include "transfer.h"
 #include <arch/zxn/esxdos.h>
 #include "format.h"
 #include <time.h>
@@ -13,6 +14,11 @@ static __at (0x6f80) char status_text[81];
 static char status_text[81];
 #endif
 static const char *last_encoding;
+static const char *const modes[]={
+    "1 XMODEM DL","2 XMODEM 128 UP","3 XMODEM 1K UP",
+    "4 ZMODEM DL","5 ZMODEM UP","6 XMODEM DL+CR"
+};
+static uint8_t last_mode;
 static uint16_t last_frame;
 static uint32_t elapsed,wall;
 static uint8_t initialized,was_connected,clock_valid,was_viewing,was_bell;
@@ -20,7 +26,7 @@ void status_update(void){
     uint16_t now=ticks(),delta=now-last_frame;
     uint8_t online=net_is_connected(),view=waiting_for_menu_key?2:history_viewing();
     const char *encoding=net_encoding();
-    uint8_t refresh=view!=was_viewing||encoding!=last_encoding||bell_enabled!=was_bell;
+    uint8_t refresh=view!=was_viewing||encoding!=last_encoding||bell_enabled!=was_bell||transfer_mode!=last_mode;
     uint8_t hz,changed,valid;
     uint16_t seconds;
     uint32_t new_wall,clock_delta;
@@ -48,6 +54,7 @@ void status_update(void){
     else if(online)elapsed+=seconds;
     last_encoding=encoding;
     was_bell=bell_enabled;
+    last_mode=transfer_mode;
     initialized=1;was_connected=online;was_viewing=view;
     {
         unsigned len,prefix,site_len=0,room;
@@ -55,10 +62,11 @@ void status_update(void){
         if(!*site)site="(unknown)";
         char *p=format_time(format_text(status_text," | "),elapsed);
         p=format_text(format_text(p," | "),encoding);
-        if(waiting_for_menu_key)format_text(p," | Press any key for main menu");
+        p=format_text(format_text(p," | "),modes[transfer_mode-'1']);
+        if(waiting_for_menu_key)format_text(p," | Any key for menu");
         else if(view)format_text(p," HISTORY");
         len=strlen(status_text);prefix=online?9:7;
-        room=70-len-prefix-1;
+        room=len+prefix+1<69?69-len-prefix-1:0;
         if(online){site_len=strlen(site);if(site_len>room)site_len=room;}
         if(site_len)prefix+=site_len+1;
         memmove(status_text+prefix,status_text,len);
@@ -67,7 +75,7 @@ void status_update(void){
             status_text[9]=' ';memcpy(status_text+10,site,site_len);
             if(site[site_len])status_text[9+site_len]='~';
         }
-        memset(status_text+prefix+len,' ',70-prefix-len);
+        if(prefix+len<70)memset(status_text+prefix+len,' ',70-prefix-len);
         status_text[70]=bell_enabled?'B':' ';
         if(clock_valid){status_text[71]=' ';format_time(status_text+72,wall);}
         else strcpy(status_text+71," --:--:--");

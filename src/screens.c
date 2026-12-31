@@ -154,6 +154,8 @@ void draw_transfer(uint8_t choice) NEXT_FASTCALL {
     action(4,'B',"Back",0x03f);
     text_at(AT(28,22),gold,"BREAK");
     text_at(AT(28,30),white,"Cancel transfer");
+    text_at(AT(28,51),gold,"ENTER");
+    text_at(AT(28,59),white,"Use selected mode");
 }
 
 static void session_key(unsigned pos,char key,const char *label,uint16_t color){

@@ -194,11 +194,15 @@ static void transfer_screen(uint8_t choice) NEXT_FASTCALL {
     draw_transfer(choice);
     reg_write(0x51,saved);
 }
+uint8_t transfer_mode='4';
 static void transfer_menu(void){
     int k,ok=0;
     transfer_screen(0);
     k=key_wait();
+    if(k==13)k=transfer_mode;
     if(k<'1'||k>'6')return;
+    transfer_mode=k;
+    status_update();
     transfer_screen(k);
     if(k!='4'&&(!prompt("\033[9;5H\033[1;37m",selected_name,sizeof(selected_name),0)||!*selected_name))return;
     print("\033[0m\033[12;1H");
@@ -286,6 +290,8 @@ static void terminal(uint8_t direct) NEXT_FASTCALL {
                 last_z=ticks();
                 if(++zstate>sizeof(zstart)){
                     zstate=0;ansi_cursor(0);
+                    transfer_mode='4';
+                    status_update();
                     status("ZMODEM download...");
                     status(zmodem_receive()?"Transfer complete.":"Transfer failed / cancelled.");pause_();
                 }

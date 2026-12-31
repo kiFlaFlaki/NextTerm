@@ -126,6 +126,8 @@ NextTerm saves `NEXTTERM.DIR` in the current SD directory. The first save upgrad
 
 ## File transfers
 
+The status bar shows the selected transfer number, protocol and direction. NextTerm starts with **4 ZMODEM DL** (download). In the transfer menu, press **ENTER** to use the displayed mode or **1–6** to select and start another mode. **UP** means upload and **DL+CR** sends ENTER before downloading. An automatic ZMODEM download selects option 4 again.
+
 Prepare the corresponding transfer on the remote BBS first. Press EDIT and select **F**. Downloads are grouped on the left with cyan keys and uploads on the right with green keys. Press **B** to go back or **BREAK** to cancel a transfer.
 
 - **1** XMODEM download. Supports 128-byte and 1024-byte blocks, CRC-16 and checksum.
