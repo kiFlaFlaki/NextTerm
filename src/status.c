@@ -16,7 +16,7 @@ static char status_text[81];
 static const char *last_encoding;
 static const char *const modes[]={
     "1 XMODEM DL","2 XMODEM 128 UP","3 XMODEM 1K UP",
-    "4 ZMODEM DL","5 ZMODEM UP","6 XMODEM DL+CR"
+    "ZMODEM DL","5 ZMODEM UP","6 XMODEM DL+CR"
 };
 static uint8_t last_mode;
 static uint16_t last_frame;
